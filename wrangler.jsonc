@@ -10,12 +10,6 @@
       "database_id": "31266ba8-c8c4-4f81-b4aa-f6238f89523d"
     }
   ],
-  "r2_buckets": [
-    {
-      "binding": "MEDIA",
-      "bucket_name": "clothico-media"
-    }
-  ],
   "vars": {
     "WHATSAPP_ADMIN_PHONE": "916005569744"
   }
