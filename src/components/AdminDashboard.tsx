@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -13,6 +13,10 @@ import {
   IndianRupee,
   TrendingUp,
   Package,
+  Volume2,
+  VolumeX,
+  Phone,
+  MessageCircle,
   Truck,
   ArrowRight,
   ArrowLeft,
@@ -250,6 +254,104 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<Product | null>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
 
+  // Live new-order sound & detail alert system
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('clothico_admin_sound_v1') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const [newOrderAlerts, setNewOrderAlerts] = useState<StoredOrderRecord[]>([]);
+  const seenOrderIdsRef = useRef<Set<string>>(new Set());
+  const ordersInitializedRef = useRef<boolean>(false);
+
+  const playNewOrderChime = useCallback(() => {
+    if (!soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6 pleasant cash-in chime
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.11);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.11 + 0.36);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.11);
+        osc.stop(ctx.currentTime + idx * 0.11 + 0.38);
+      });
+      window.setTimeout(() => {
+        void ctx.close().catch(() => {});
+      }, 1500);
+    } catch {
+      // Autoplay or audio API unavailable
+    }
+  }, [soundEnabled]);
+
+  const notifyNewOrders = useCallback(
+    (fresh: StoredOrderRecord[]) => {
+      if (fresh.length === 0) return;
+      playNewOrderChime();
+      setNewOrderAlerts((prev) => {
+        const existingIds = new Set(prev.map((a) => a.orderId));
+        const toAdd = fresh.filter((o) => !existingIds.has(o.orderId));
+        return toAdd.length > 0 ? [...toAdd, ...prev].slice(0, 6) : prev;
+      });
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        const o = fresh[0];
+        try {
+          new Notification(`New CLOTHICO Order: ${o.orderId}`, {
+            body: `${o.customerName} (${o.customerPhone}) · ₹${Number(o.total || 0).toLocaleString('en-IN')} · ${o.paymentMethod || 'UPI'}`,
+            icon: '/images/clothico-logo.jpg',
+          });
+        } catch {
+          // ignore notification error
+        }
+      }
+    },
+    [playNewOrderChime]
+  );
+
+  // Poll /api/admin/orders every 12s to detect new website orders in real time
+  useEffect(() => {
+    if (!isStrictAdmin(user)) return;
+    let active = true;
+
+    const checkOrders = () => {
+      void apiFetch('/admin/orders')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { orders?: StoredOrderRecord[] } | null) => {
+          if (!active || !data?.orders) return;
+          const incoming = data.orders;
+          if (!ordersInitializedRef.current) {
+            incoming.forEach((o) => seenOrderIdsRef.current.add(o.orderId));
+            ordersInitializedRef.current = true;
+            setOrders(incoming);
+            return;
+          }
+          const fresh = incoming.filter((o) => !seenOrderIdsRef.current.has(o.orderId));
+          if (fresh.length > 0) {
+            fresh.forEach((o) => seenOrderIdsRef.current.add(o.orderId));
+            setOrders(incoming);
+            notifyNewOrders(fresh);
+          }
+        })
+        .catch(() => {});
+    };
+
+    const intervalId = window.setInterval(checkOrders, 12000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [user, notifyNewOrders]);
+
   // Password Change & 2FA Security Settings
   const [currPass, setCurrPass] = useState('');
   const [newPass, setNewPass] = useState('');
@@ -374,6 +476,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { orders?: StoredOrderRecord[] } | null) => {
         if (data?.orders && data.orders.length > 0) {
+          data.orders.forEach((o) => seenOrderIdsRef.current.add(o.orderId));
+          ordersInitializedRef.current = true;
           setOrders(data.orders);
         }
       })
@@ -1398,7 +1502,58 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                try {
+                  localStorage.setItem('clothico_admin_sound_v1', next ? 'on' : 'off');
+                } catch {
+                  // ignore
+                }
+                if (next && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+                  void Notification.requestPermission().catch(() => {});
+                }
+                showToast(next ? 'Order sound alerts ON' : 'Order sound alerts muted');
+              }}
+              title={soundEnabled ? 'Mute new order sound' : 'Enable new order sound'}
+              className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-2 rounded-xl border cursor-pointer transition ${
+                soundEnabled
+                  ? 'border-[#4CC38A]/35 bg-[#4CC38A]/10 text-[#4CC38A]'
+                  : 'border-[#EFE9DE]/12 bg-[#1C1A18] text-[#8A847A]'
+              }`}
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span className="hidden md:inline">{soundEnabled ? 'Sound ON' : 'Muted'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+                  void Notification.requestPermission().catch(() => {});
+                }
+                const sampleOrder: StoredOrderRecord = {
+                  orderId: `CLT-${Math.floor(1000 + Math.random() * 9000)}`,
+                  customerName: 'Test Customer',
+                  customerPhone: '9876543210',
+                  deliveryMode: 'delivery',
+                  address: 'Ranibagh, Airport Road, Jammu 180003',
+                  paymentMethod: 'UPI',
+                  items: [{ name: 'Essential 450 GSM Hoodie', size: 'L', color: 'Obsidian Black', quantity: 1, price: 1199 }],
+                  total: 1199,
+                  status: 'Pending',
+                  createdAt: Date.now(),
+                };
+                playNewOrderChime();
+                setNewOrderAlerts((prev) => [sampleOrder, ...prev].slice(0, 4));
+              }}
+              className="hidden sm:inline-flex items-center gap-1.5 border border-[#FF4D1C]/35 bg-[#FF4D1C]/12 hover:bg-[#FF4D1C]/20 text-[#FF4D1C] text-xs font-medium px-2.5 py-2 rounded-xl cursor-pointer"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span>Test Alert</span>
+            </button>
             <div className="hidden sm:flex items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] text-[#4CC38A] bg-[#4CC38A]/10 border border-[#4CC38A]/25 px-3 py-1.5 rounded-full">
               <span className="w-2 h-2 rounded-full bg-[#4CC38A]" />
               <span>Auto-logout: 5m idle</span>
@@ -3954,6 +4109,117 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Live New Order Notification Stack */}
+      {newOrderAlerts.length > 0 && (
+        <div
+          aria-live="assertive"
+          className="fixed top-20 right-4 z-50 w-[min(92vw,390px)] max-h-[80vh] overflow-y-auto space-y-3"
+        >
+          {newOrderAlerts.map((ord) => {
+            const cleanPhone = (ord.customerPhone || '').replace(/\D/g, '').slice(-10);
+            return (
+              <div
+                key={ord.orderId}
+                className="rounded-2xl bg-[#1C1A18] border-2 border-[#FF4D1C] shadow-[0_18px_45px_rgba(0,0,0,0.75)] p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-[#FF4D1C]/20 text-[#FF4D1C] flex items-center justify-center shrink-0">
+                      <Bell className="w-4 h-4 animate-bounce" />
+                    </span>
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
+                        New Order Received
+                      </p>
+                      <p className="text-sm font-bold text-[#EFE9DE] tabular-nums">
+                        {ord.orderId} · ₹{Number(ord.total || 0).toLocaleString('en-IN')}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Dismiss order notification"
+                    onClick={() =>
+                      setNewOrderAlerts((prev) => prev.filter((a) => a.orderId !== ord.orderId))
+                    }
+                    className="p-1 rounded-lg text-[#8A847A] hover:text-[#EFE9DE] hover:bg-[#262421] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="rounded-xl bg-[#161513] border border-[#EFE9DE]/8 p-3 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#EFE9DE]">{ord.customerName}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#FF4D1C]/15 text-[#FF4D1C] text-[10px] font-semibold">
+                      {ord.paymentMethod || 'UPI'}
+                    </span>
+                  </div>
+                  <p className="text-[#AAA398] tabular-nums">{ord.customerPhone}</p>
+                  <p className="text-[#8A847A] leading-snug">
+                    {ord.deliveryMode === 'pickup' ? 'Store Pickup · Ranibagh' : ord.address || 'Jammu'}
+                  </p>
+                  <div className="pt-1.5 border-t border-[#EFE9DE]/8 space-y-1">
+                    {(Array.isArray(ord.items) ? ord.items : []).slice(0, 4).map((it, idx) => {
+                      if (typeof it === 'string') {
+                        return (
+                          <p key={idx} className="text-[#EFE9DE]">
+                            • {it}
+                          </p>
+                        );
+                      }
+                      return (
+                        <p key={idx} className="text-[#EFE9DE]">
+                          • {it.name} ({it.size} · {it.color}) × {it.quantity}
+                          {it.customText ? ` — "${it.customText}"` : ''}
+                        </p>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('orders');
+                      setModalOrder(ord);
+                      setModalStatus(ord.status || 'Pending');
+                      setNewOrderAlerts((prev) => prev.filter((a) => a.orderId !== ord.orderId));
+                    }}
+                    className="flex-1 h-9 rounded-xl bg-[#FF4D1C] hover:bg-[#e54317] text-[#12110F] text-xs font-semibold cursor-pointer"
+                  >
+                    View Order
+                  </button>
+                  {cleanPhone && (
+                    <>
+                      <a
+                        href={`tel:+91${cleanPhone}`}
+                        title="Call customer"
+                        className="w-9 h-9 rounded-xl border border-[#EFE9DE]/12 bg-[#161513] hover:bg-[#262421] text-[#EFE9DE] flex items-center justify-center"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                      </a>
+                      <a
+                        href={`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(
+                          `Hi ${ord.customerName}! We received your CLOTHICO order ${ord.orderId} (₹${ord.total}).`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="WhatsApp customer"
+                        className="w-9 h-9 rounded-xl border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 flex items-center justify-center"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                      </a>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
