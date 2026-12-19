@@ -54,6 +54,7 @@ import {
   CLOTHICO_COLORS,
   getStoredProducts,
   saveStoredProducts,
+  markProductDeleted,
   getProductImages,
   type Product,
   type GarmentType,
@@ -246,6 +247,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [bulkInquiries, setBulkInquiries] = useState<BulkInquiryRecord[]>([]);
   const [storeBookings, setStoreBookings] = useState<StoreBookingRecord[]>([]);
   const [loadingInquiries, setLoadingInquiries] = useState(false);
+  const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<Product | null>(null);
+  const [deletingProduct, setDeletingProduct] = useState(false);
 
   // Password Change & 2FA Security Settings
   const [currPass, setCurrPass] = useState('');
@@ -838,15 +841,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     );
   };
 
-  const handleDeleteProduct = (id: string) => {
-    const numericId = Number(id);
-    if (Number.isInteger(numericId) && numericId > 0) {
-      void apiFetch(`/admin/products/${numericId}`, { method: 'DELETE' }).catch(
-        () => {}
-      );
+  const handleDeleteProduct = async (product: Product) => {
+    setDeletingProduct(true);
+    markProductDeleted(product.id);
+    const next = products.filter((p) => p.id !== product.id);
+    setProducts(next);
+    saveStoredProducts(next);
+
+    let cloudOk = true;
+    try {
+      const delRes = await apiFetch(`/admin/products/${encodeURIComponent(product.id)}`, {
+        method: 'DELETE',
+      });
+      const syncRes = await apiFetch('/products/sync', {
+        method: 'POST',
+        body: JSON.stringify({ products: next }),
+      });
+      cloudOk = syncRes.ok || delRes.ok;
+    } catch {
+      cloudOk = false;
     }
-    persistProducts(products.filter((p) => p.id !== id));
-    showToast('Product removed from inventory');
+
+    setDeletingProduct(false);
+    setDeleteConfirmProduct(null);
+    if (cloudOk) {
+      showToast(`"${product.name}" permanently deleted & synced`);
+    } else {
+      showToast(`"${product.name}" deleted locally (re-login to sync to cloud)`);
+    }
   };
 
   const startEditing = (p: Product) => {
@@ -1979,8 +2001,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteProduct(p.id)}
-                                aria-label="Delete product"
+                                onClick={() => setDeleteConfirmProduct(p)}
+                                aria-label={`Delete ${p.name}`}
                                 className="px-3 py-2 rounded-xl border border-[#E5484D]/30 text-[#E5484D] hover:bg-[#E5484D]/15 cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -3930,6 +3952,73 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Product Confirmation Modal */}
+      {deleteConfirmProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm product deletion"
+          onClick={() => !deletingProduct && setDeleteConfirmProduct(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-[#1C1A18] border border-[#E5484D]/30 p-6 shadow-2xl space-y-5"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#E5484D]/15 border border-[#E5484D]/30 flex items-center justify-center text-[#E5484D] shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#EFE9DE]">
+                  Delete this product?
+                </h3>
+                <p className="text-xs text-[#AAA398] mt-1 leading-relaxed">
+                  This will remove it from your inventory and the live storefront permanently.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-xl bg-[#161513] border border-[#EFE9DE]/8 p-3">
+              {deleteConfirmProduct.image && (
+                <img
+                  src={deleteConfirmProduct.image}
+                  alt={deleteConfirmProduct.name}
+                  className="w-14 h-14 rounded-lg object-cover bg-[#12110F] shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#EFE9DE] truncate">
+                  {deleteConfirmProduct.name}
+                </p>
+                <p className="text-xs text-[#8A847A] mt-0.5">
+                  {deleteConfirmProduct.gsm} · ₹{deleteConfirmProduct.price.toLocaleString('en-IN')}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={deletingProduct}
+                onClick={() => setDeleteConfirmProduct(null)}
+                className="h-10 px-4 rounded-xl border border-[#EFE9DE]/15 bg-[#161513] hover:bg-[#262421] text-xs font-medium text-[#EFE9DE] cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingProduct}
+                onClick={() => void handleDeleteProduct(deleteConfirmProduct)}
+                className="h-10 px-5 rounded-xl bg-[#E5484D] hover:bg-[#cf393e] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+              >
+                {deletingProduct ? 'Deleting...' : 'Yes, Delete Product'}
+              </button>
             </div>
           </div>
         </div>

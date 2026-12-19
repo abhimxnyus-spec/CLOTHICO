@@ -425,9 +425,32 @@ export const BRAND_INFO = {
 };
 
 export const PRODUCTS_STORAGE_KEY = 'clothico_products_v1';
+export const PRODUCTS_DELETED_STORAGE_KEY = 'clothico_products_deleted_v1';
+
+export function getDeletedProductIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(PRODUCTS_DELETED_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function markProductDeleted(id: string): void {
+  try {
+    const set = getDeletedProductIds();
+    set.add(String(id));
+    localStorage.setItem(PRODUCTS_DELETED_STORAGE_KEY, JSON.stringify(Array.from(set)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export function getStoredProducts(includeHidden = false): Product[] {
-  let list: Product[] = PRODUCTS;
+  const deletedIds = getDeletedProductIds();
+  let list: Product[] = PRODUCTS.filter((p) => !deletedIds.has(p.id));
   try {
     const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY);
     if (raw) {
@@ -438,7 +461,9 @@ export function getStoredProducts(includeHidden = false): Product[] {
           'waffle-love-rage-black',
           'waffle-push-limits-black',
         ]);
-        const cleaned = parsed.filter((p: Product) => !deprecatedIds.has(p.id));
+        const cleaned = parsed.filter(
+          (p: Product) => !deprecatedIds.has(p.id) && !deletedIds.has(p.id)
+        );
         const existingIds = new Set(cleaned.map((p: Product) => p.id));
         const newSeeded = PRODUCTS.filter(
           (p) =>
@@ -450,13 +475,14 @@ export function getStoredProducts(includeHidden = false): Product[] {
               p.id === 'clothico-archive-01-hoodie' ||
               p.id === 'push-your-limits-blue-hoodie' ||
               p.id === 'edition-03-charcoal-hoodie') &&
-            !existingIds.has(p.id)
+            !existingIds.has(p.id) &&
+            !deletedIds.has(p.id)
         );
         list = newSeeded.length > 0 ? [...newSeeded, ...cleaned] : cleaned;
       }
     }
   } catch {
-    list = PRODUCTS;
+    list = PRODUCTS.filter((p) => !deletedIds.has(p.id));
   }
   return includeHidden ? list : list.filter((p) => !p.hidden);
 }

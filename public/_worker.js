@@ -676,6 +676,16 @@ export default {
         return json({ ok: true, count: list.length });
       }
 
+      if (pathname.startsWith('/api/admin/products/') && request.method === 'DELETE') {
+        const admin = await verifyAdminSession(request, env);
+        if (!admin) return json({ error: 'Forbidden: Admin session required.' }, 403);
+        if (!verifyCsrf(request)) return json({ error: 'Invalid CSRF token.' }, 403);
+        const prodId = decodeURIComponent(pathname.replace('/api/admin/products/', '').trim());
+        if (!prodId) return json({ error: 'Missing product id' }, 400);
+        await env.DB.prepare('DELETE FROM products_catalog WHERE id = ?1').bind(prodId).run();
+        return json({ ok: true, id: prodId });
+      }
+
       if (pathname === '/api/admin/security-status' && request.method === 'GET') {
         const admin = await verifyAdminSession(request, env);
         if (!admin) return json({ error: 'Forbidden: Admin session required.' }, 403);
