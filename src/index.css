@@ -68,3 +68,11 @@
     scroll-behavior: auto;
   }
 }
+
+/* Subtle waffle-knit fabric pattern used on PDP lookbook detail cards */
+.waffle-texture {
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.24) 1px, transparent 1px);
+  background-size: 6px 6px;
+}

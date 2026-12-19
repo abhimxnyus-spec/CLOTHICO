@@ -47,6 +47,16 @@ interface ProductReviewItem {
   createdAt: number;
 }
 
+const DROP_SHOULDER_SIZE_CHART = {
+  sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+  rows: [
+    { label: 'Chest', values: ['42', '44', '46', '48', '50'] },
+    { label: 'Length', values: ['27.5', '28', '28.5', '29', '29.5'] },
+    { label: 'Shoulder', values: ['20', '21', '22', '23', '24'] },
+    { label: 'Sleeve Length', values: ['8.5', '9', '9.5', '10', '10.5'] },
+  ],
+};
+
 const SIZE_CHART_ROWS = [
   { size: 'S', chest: '38"', length: '26.5"', shoulder: '18.5"' },
   { size: 'M', chest: '40"', length: '27.5"', shoulder: '19.5"' },
@@ -195,15 +205,27 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   return (
     <section className="py-12 sm:py-16 bg-[#161513] text-[#EFE9DE]">
-      <div className="max-w-6xl mx-auto px-6 lg:px-8">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-2 text-xs text-[#AAA398] hover:text-[#EFE9DE] mb-8 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to all drops</span>
-        </button>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Back button + Breadcrumb bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#1C1A18] hover:bg-[#262421] border border-[#2A2522] text-xs font-medium text-[#EFE9DE] transition cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-[#FF4D1A]" />
+            <span>Back to all drops</span>
+          </button>
+          <nav aria-label="Breadcrumb" className="text-[11px] sm:text-xs font-medium text-[#9A948E] flex items-center flex-wrap gap-2">
+            <button type="button" onClick={onBack} className="hover:text-[#F5F2ED] transition cursor-pointer">
+              Drops
+            </button>
+            <span>/</span>
+            <span className="capitalize">{product.category.replace('-', ' ')}</span>
+            <span>/</span>
+            <span className="text-[#F5F2ED] uppercase tracking-wide">{product.name}</span>
+          </nav>
+        </div>
 
         <div className="rounded-[20px] bg-[#1C1A18] border border-[#EFE9DE]/10 overflow-hidden grid grid-cols-1 md:grid-cols-12">
           {/* Left Stage */}
@@ -588,6 +610,151 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </table>
               </div>
             )}
+          </div>
+        </div>
+
+        {/* Fabric & Fit Specs Strip */}
+        <div className="mt-8 rounded-xl border border-[#2A2522] bg-[#171412] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-center lg:justify-between gap-x-6 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B8B2AB]">
+            <span>{product.gsm} Heavyweight</span>
+            <span className="hidden sm:inline text-[#38322D]">&bull;</span>
+            <span>{product.fabric}</span>
+            <span className="hidden sm:inline text-[#38322D]">&bull;</span>
+            <span>Reinforced Ribbed Cuffs</span>
+            <span className="hidden sm:inline text-[#38322D]">&bull;</span>
+            <span>Oversized Streetwear Fit</span>
+            <span className="hidden sm:inline text-[#38322D]">&bull;</span>
+            <span>Pre-Shrunk Fabric</span>
+          </div>
+        </div>
+
+        {/* Size Guide Table & Styling Lookbook */}
+        <div id="size-guide" className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+          <div className="lg:col-span-7 flex flex-col gap-4">
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold uppercase tracking-tight text-[#F5F2ED]">
+                Size Guide
+              </h2>
+              <p className="text-[11px] uppercase tracking-[0.12em] text-[#9A948E] mt-0.5">
+                CLOTHICO &bull; Drop-Shoulder Fit
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#2A2522] bg-[#171412] overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-center text-sm min-w-[460px]">
+                  <thead className="bg-[#0B192C] border-b border-[#2A2522] text-[11px] uppercase tracking-[0.1em] text-[#F5F2ED]">
+                    <tr>
+                      <th className="px-4 py-3.5 text-left font-bold">Size (Inches)</th>
+                      {DROP_SHOULDER_SIZE_CHART.sizes.map((sz) => (
+                        <th
+                          key={sz}
+                          className={`px-4 py-3.5 font-bold ${
+                            selectedSize === sz ? 'text-[#FF4D1A]' : ''
+                          }`}
+                        >
+                          {sz}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#2A2522] text-[#C8C2BA]">
+                    {DROP_SHOULDER_SIZE_CHART.rows.map((row) => (
+                      <tr key={row.label} className="hover:bg-[#1C1816]/60 transition">
+                        <td className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-[#F5F2ED]">
+                          {row.label}
+                        </td>
+                        {row.values.map((val, idx) => {
+                          const sz = DROP_SHOULDER_SIZE_CHART.sizes[idx];
+                          return (
+                            <td
+                              key={sz}
+                              className={`px-4 py-3.5 tabular-nums ${
+                                selectedSize === sz
+                                  ? 'font-semibold text-[#F5F2ED] bg-[#FF4D1A]/10'
+                                  : ''
+                              }`}
+                            >
+                              {val}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="px-4 sm:px-5 py-4 bg-[#1C1816] border-t border-[#2A2522]">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="h-px flex-1 bg-[#38322D]" />
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9A948E] text-center">
+                    All measurements in inches &bull; Tolerance &plusmn; 1 inch
+                  </p>
+                  <div className="h-px flex-1 bg-[#38322D]" />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl border border-[#2A2522] bg-[#171412]">
+                    <span className="w-9 h-9 rounded-full border border-[#38322D] flex items-center justify-center text-[#FF4D1A] shrink-0">
+                      <Ruler className="w-4 h-4" strokeWidth={1.8} />
+                    </span>
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-[#F5F2ED] leading-tight">
+                      Drop-Shoulder<br />Fit
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl border border-[#2A2522] bg-[#171412]">
+                    <span className="w-9 h-9 rounded-full border border-[#38322D] flex items-center justify-center text-[#FF4D1A] shrink-0">
+                      <Check className="w-4 h-4" strokeWidth={2} />
+                    </span>
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-[#F5F2ED] leading-tight">
+                      Premium Combed<br />Cotton
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl border border-[#2A2522] bg-[#171412]">
+                    <span className="w-9 h-9 rounded-full border border-[#38322D] flex items-center justify-center text-[#FF4D1A] shrink-0">
+                      <ShieldCheck className="w-4 h-4" strokeWidth={1.8} />
+                    </span>
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-[#F5F2ED] leading-tight">
+                      Durable &amp;<br />Long Lasting
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Styling Lookbook */}
+          <div className="lg:col-span-5 flex flex-col">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold uppercase tracking-tight text-[#F5F2ED] mb-4">
+              Styling Lookbook
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 sm:gap-4 flex-1">
+              <div className="rounded-2xl border border-[#2A2522] bg-gradient-to-r from-[#1E3A8A]/35 to-[#141210] p-5 flex flex-col justify-end min-h-[112px]">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF4D1A]">
+                  Look 01
+                </span>
+                <p className="text-sm font-semibold text-[#F5F2ED] mt-0.5">
+                  Baggy Denim &amp; {selectedColor.name}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#2A2522] bg-gradient-to-r from-[#2A2623] to-[#141210] p-5 flex flex-col justify-end min-h-[112px]">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF4D1A]">
+                  Look 02
+                </span>
+                <p className="text-sm font-semibold text-[#F5F2ED] mt-0.5">
+                  Street Cargo &amp; High-Tops
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#2A2522] bg-gradient-to-r from-[#1F1B18] to-[#141210] p-5 flex flex-col justify-end min-h-[112px] waffle-texture">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF4D1A]">
+                  Detail
+                </span>
+                <p className="text-sm font-semibold text-[#F5F2ED] mt-0.5">
+                  {product.gsm} Ribbed Cuff &amp; Collar
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
