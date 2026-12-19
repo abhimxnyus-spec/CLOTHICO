@@ -24,6 +24,7 @@ import { apiFetch } from './utils/api';
 import { isStrictAdmin } from './utils/security';
 import { Footer16 } from './components/Footer16';
 import { PageBackBar } from './components/PageBackBar';
+import { ScrollProgressBar, CinematicReveal } from './components/ScrollEffects';
 
 const CustomStudio = lazy(() =>
   import('./components/CustomStudio').then((m) => ({ default: m.CustomStudio }))
@@ -514,6 +515,7 @@ export function App() {
           onDismiss={() => setShowAnnouncement(false)}
           onNavigate={navigate}
         />
+        <ScrollProgressBar />
         <Navbar
           cartCount={totalCount}
           onOpenCart={() => setIsCartOpen(true)}
@@ -534,46 +536,62 @@ export function App() {
             <>
               <Hero onNavigate={navigate} />
               <DropMarquee />
-              <BestsellersStrip
-                onNavigate={navigate}
-                onAddToCart={handleAddToCart}
-                onQuickView={(prod) => {
-                  navigate(`/product/${prod.id}`);
-                }}
-              />
-              <section className="py-16 sm:py-20 bg-[#12110F] border-t border-[#EFE9DE]/8 overflow-hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                  <div className="text-center max-w-xl mx-auto mb-8">
-                    <p className="font-[family-name:var(--font-mono)] text-xs text-[#8A847A] mb-2">
-                      Drop orbit
-                    </p>
-                    <h2 className="font-[family-name:var(--font-display)] font-medium text-3xl sm:text-4xl text-[#EFE9DE] tracking-[-0.02em]">
-                      Explore the 450 GSM lineup
-                    </h2>
+              <CinematicReveal>
+                <BestsellersStrip
+                  onNavigate={navigate}
+                  onAddToCart={handleAddToCart}
+                  onQuickView={(prod) => {
+                    navigate(`/product/${prod.id}`);
+                  }}
+                />
+              </CinematicReveal>
+              <CinematicReveal delay={0.04}>
+                <section className="py-16 sm:py-20 bg-[#12110F] border-t border-[#EFE9DE]/8 overflow-hidden">
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="text-center max-w-xl mx-auto mb-8">
+                      <p className="font-[family-name:var(--font-mono)] text-xs text-[#8A847A] mb-2">
+                        Drop orbit
+                      </p>
+                      <h2 className="font-[family-name:var(--font-display)] font-medium text-3xl sm:text-4xl text-[#EFE9DE] tracking-[-0.02em]">
+                        Explore the 450 GSM lineup
+                      </h2>
+                    </div>
+                    <div className="sm:h-[650px] h-[420px] w-full flex flex-col items-center justify-center">
+                      <RadialCarousel
+                        items={lookbookItems}
+                        radius={235}
+                        thumbnailSize={96}
+                        centerSize={320}
+                        onCenterClick={handleRadialSelect}
+                      />
+                    </div>
                   </div>
-                  <div className="sm:h-[650px] h-[420px] w-full flex flex-col items-center justify-center">
-                    <RadialCarousel
-                      items={lookbookItems}
-                      radius={235}
-                      thumbnailSize={96}
-                      centerSize={320}
-                      onCenterClick={handleRadialSelect}
-                    />
-                  </div>
-                </div>
-              </section>
-              <CustomStudioSteps onNavigate={navigate} />
-              <DropCountdownBanner />
-              <FounderSection />
-              <FeatureYourselfSection
-                compact
-                onNavigateFeature={() => navigate('/feature')}
-                onBuyProduct={(productId) => {
-                  navigate(`/product/${productId}`);
-                }}
-              />
-              <InstagramLookbookStrip />
-              <ReviewsSection />
+                </section>
+              </CinematicReveal>
+              <CinematicReveal delay={0.05}>
+                <CustomStudioSteps onNavigate={navigate} />
+              </CinematicReveal>
+              <CinematicReveal delay={0.05}>
+                <DropCountdownBanner />
+              </CinematicReveal>
+              <CinematicReveal delay={0.05}>
+                <FounderSection />
+              </CinematicReveal>
+              <CinematicReveal delay={0.05}>
+                <FeatureYourselfSection
+                  compact
+                  onNavigateFeature={() => navigate('/feature')}
+                  onBuyProduct={(productId) => {
+                    navigate(`/product/${productId}`);
+                  }}
+                />
+              </CinematicReveal>
+              <CinematicReveal delay={0.05}>
+                <InstagramLookbookStrip />
+              </CinematicReveal>
+              <CinematicReveal delay={0.05}>
+                <ReviewsSection />
+              </CinematicReveal>
             </>
           )}
 

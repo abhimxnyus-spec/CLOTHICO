@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useTransform, type Variants } from 'framer-motion';
 import { ArrowRight, Sparkles, X } from 'lucide-react';
 import { type AppRoute } from '../App';
 import { InstagramIcon } from './ClothicoLogo';
@@ -124,17 +124,26 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
     return () => clearInterval(timer);
   }, [slides.length]);
 
+  const { scrollY } = useScroll();
+  const backdropY = useTransform(scrollY, [0, 700], [0, 90]);
+  const backdropScale = useTransform(scrollY, [0, 700], [1.02, 1.1]);
+
   const safeIndex = activeSlide % slides.length;
   const current = slides[safeIndex];
 
   return (
     <section className="relative isolate w-full overflow-hidden bg-[#161513] text-[#EFE9DE] pt-24 pb-12 sm:pt-32 sm:pb-20">
-      {/* Editorial Hoodie Studio Backdrop + Subtle Grid */}
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <img
+      {/* Editorial Hoodie Studio Backdrop + Subtle Grid (cinematic parallax) */}
+      <motion.div
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+        aria-hidden="true"
+        style={{ y: backdropY }}
+      >
+        <motion.img
           src="/images/hero-streetwear.jpg"
           alt=""
-          className="h-full w-full object-cover object-center opacity-[0.28] scale-[1.02]"
+          className="h-full w-full object-cover object-center opacity-[0.28]"
+          style={{ scale: backdropScale }}
         />
         <div
           className="absolute inset-0 bg-[linear-gradient(to_right,rgba(239,233,222,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(239,233,222,0.03)_1px,transparent_1px)] bg-[size:64px_64px]"
@@ -142,7 +151,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
         <div className="absolute inset-0 bg-gradient-to-r from-[#161513]/95 via-[#161513]/78 to-[#161513]/45" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#161513] via-transparent to-[#161513]/75" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_72%_40%,rgba(255,77,28,0.14),transparent_58%)]" />
-      </div>
+      </motion.div>
 
       <div className="mx-auto w-full max-w-7xl px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
