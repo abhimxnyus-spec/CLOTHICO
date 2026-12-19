@@ -7,7 +7,6 @@ import {
   Check,
   Truck,
   ShieldCheck,
-  Heart,
   Share2,
   MapPin,
   Bell,
@@ -38,6 +37,7 @@ import { getHsnCode, getApparelGstRate } from '../utils/gst';
 import { apiFetch } from '../utils/api';
 import { ExpandableProfileCard } from './ExpandableProfileCard';
 import { ImageMagnifier } from './ImageMagnifier';
+import { SaveToggle } from './SaveToggle';
 
 interface ProductReviewItem {
   id: string;
@@ -537,22 +537,18 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
+              <SaveToggle
+                size="md"
+                idleText="Save"
+                savedText="Saved"
+                saved={isSaved}
+                loadingDuration={550}
+                successDuration={900}
+                onToggle={() => {
                   const next = toggleWishlistId(product.id);
                   setIsSaved(next.includes(product.id));
                 }}
-                aria-label="Save to wishlist"
-                title="Save to wishlist"
-                className={`w-12 h-12 rounded-lg border flex items-center justify-center transition cursor-pointer shrink-0 ${
-                  isSaved
-                    ? 'border-[#FF4D1A] bg-[#241611] text-[#FF4D1A]'
-                    : 'border-[#322C28] bg-[#1B1816] hover:border-[#4A423C] text-[#EAE6E1]'
-                }`}
-              >
-                <Heart className="w-4 h-4" strokeWidth={1.8} fill={isSaved ? 'currentColor' : 'none'} />
-              </button>
+              />
 
               <button
                 type="button"
