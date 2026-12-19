@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   ShoppingBag,
@@ -206,7 +207,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   };
 
   return (
-    <section className="py-12 sm:py-16 bg-[#161513] text-[#EFE9DE]">
+    <motion.section
+      key={product.id}
+      initial={{ opacity: 0, scale: 0.84, borderRadius: 28 }}
+      animate={{ opacity: 1, scale: 1, borderRadius: 0 }}
+      transition={{ duration: 0.48, ease: [0.34, 1.26, 0.64, 1] }}
+      className="py-12 sm:py-16 bg-[#161513] text-[#EFE9DE] origin-center will-change-transform"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Back button + Breadcrumb bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -229,7 +236,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </nav>
         </div>
 
-        <div className="rounded-[20px] bg-[#1C1A18] border border-[#EFE9DE]/10 overflow-hidden grid grid-cols-1 md:grid-cols-12">
+        <motion.div
+          initial={{ opacity: 0, y: 18, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          className="rounded-[20px] bg-[#1C1A18] border border-[#EFE9DE]/10 overflow-hidden grid grid-cols-1 md:grid-cols-12"
+        >
           {/* Left Stage */}
           <div className="md:col-span-6 bg-[#12110F] p-8 flex flex-col items-center justify-center relative border-b md:border-b-0 md:border-r border-[#EFE9DE]/8 min-h-[420px]">
             <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
@@ -612,7 +624,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
 
         {/* Fabric & Fit Specs Strip */}
         <div className="mt-8 rounded-xl border border-[#2A2522] bg-[#171412] px-5 py-4">
@@ -1026,6 +1038,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           );
         })()}
       </div>
-    </section>
+    </motion.section>
   );
 };
