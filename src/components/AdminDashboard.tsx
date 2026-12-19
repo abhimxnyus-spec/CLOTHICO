@@ -483,6 +483,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
       })
       .catch(() => {});
+    // Hydrate Admin straight from Cloudflare D1 (single source of truth)
+    void apiFetch('/products')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { products?: Product[] } | null) => {
+        if (data && Array.isArray(data.products) && data.products.length > 0) {
+          setProducts(data.products);
+          saveStoredProducts(data.products);
+          try {
+            localStorage.setItem('clothico_products_synced_v1', '1');
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
+    void apiFetch('/features')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { submissions?: FeatureSubmission[] } | null) => {
+        if (data && Array.isArray(data.submissions)) {
+          setSubmissions(data.submissions);
+          saveFeaturedSubmissions(data.submissions);
+          try {
+            localStorage.setItem('clothico_featured_synced_v1', '1');
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
     void apiFetch('/admin/audit')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { auditLog?: AuditEntry[] } | null) => {
@@ -1167,10 +1196,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const syncFeaturesCloud = (next: FeatureSubmission[], deletedId?: string) => {
     saveFeaturedSubmissions(next, deletedId);
+    try {
+      localStorage.setItem('clothico_featured_synced_v1', '1');
+    } catch {
+      // ignore
+    }
     void apiFetch('/admin/features/sync', {
       method: 'POST',
       body: JSON.stringify({ submissions: next }),
-    }).catch(() => {});
+    })
+      .then((res) => {
+        if (!res.ok) {
+          showToast('Cloud D1 sync failed — please re-login to Admin');
+        }
+      })
+      .catch(() => {
+        showToast('Network error: could not sync featured posts to D1');
+      });
   };
 
   const handleApproveFeature = (id: string) => {
@@ -1205,13 +1247,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     showToast('Feature request rejected');
   };
 
-  const handleDeleteFeature = (id: string) => {
-    setSubmissions((prev) => {
-      const next = prev.filter((s) => s.id !== id);
-      syncFeaturesCloud(next, id);
-      return next;
-    });
-    showToast('Removed from Live Spotlight & Hero');
+  const handleDeleteFeature = async (id: string) => {
+    const next = submissions.filter((s) => s.id !== id);
+    setSubmissions(next);
+    saveFeaturedSubmissions(next, id);
+    try {
+      localStorage.setItem('clothico_featured_synced_v1', '1');
+    } catch {
+      // ignore
+    }
+    let ok = false;
+    try {
+      const delRes = await apiFetch(`/admin/features/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const syncRes = await apiFetch('/admin/features/sync', {
+        method: 'POST',
+        body: JSON.stringify({ submissions: next }),
+      });
+      ok = delRes.ok || syncRes.ok;
+    } catch {
+      ok = false;
+    }
+    showToast(
+      ok
+        ? 'Deleted permanently from D1, Live Spotlight & Hero'
+        : 'D1 delete failed — please re-login to Admin and try again'
+    );
   };
 
   const openEditFeature = (item: FeatureSubmission) => {

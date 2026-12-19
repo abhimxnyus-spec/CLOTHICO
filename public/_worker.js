@@ -652,7 +652,7 @@ export default {
         return json(
           { products },
           200,
-          { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=60' }
+          { 'Cache-Control': 'no-store' }
         );
       }
 
@@ -682,8 +682,77 @@ export default {
         if (!verifyCsrf(request)) return json({ error: 'Invalid CSRF token.' }, 403);
         const prodId = decodeURIComponent(pathname.replace('/api/admin/products/', '').trim());
         if (!prodId) return json({ error: 'Missing product id' }, 400);
+        // Clean up any D1-hosted /api/media/:id images belonging to this product
+        try {
+          const row = await env.DB.prepare(
+            'SELECT data_json FROM products_catalog WHERE id = ?1 LIMIT 1'
+          )
+            .bind(prodId)
+            .first();
+          if (row?.data_json) {
+            const p = JSON.parse(row.data_json);
+            const urls = [p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(
+              (u) => typeof u === 'string' && u.startsWith('/api/media/')
+            );
+            for (const u of urls) {
+              const mediaId = u.replace('/api/media/', '').trim();
+              if (mediaId) {
+                await env.DB.prepare('DELETE FROM media_blobs WHERE id = ?1').bind(mediaId).run();
+                if (env.MEDIA) {
+                  await env.MEDIA.delete(mediaId).catch(() => {});
+                }
+              }
+            }
+          }
+        } catch {
+          // Proceed with product deletion even if media cleanup fails
+        }
         await env.DB.prepare('DELETE FROM products_catalog WHERE id = ?1').bind(prodId).run();
         return json({ ok: true, id: prodId });
+      }
+
+      if (pathname.startsWith('/api/admin/media/') && request.method === 'DELETE') {
+        const admin = await verifyAdminSession(request, env);
+        if (!admin) return json({ error: 'Forbidden: Admin session required.' }, 403);
+        if (!verifyCsrf(request)) return json({ error: 'Invalid CSRF token.' }, 403);
+        const mediaId = decodeURIComponent(pathname.replace('/api/admin/media/', '').trim());
+        if (!mediaId) return json({ error: 'Missing media id' }, 400);
+        await env.DB.prepare('DELETE FROM media_blobs WHERE id = ?1').bind(mediaId).run();
+        if (env.MEDIA) {
+          await env.MEDIA.delete(mediaId).catch(() => {});
+        }
+        return json({ ok: true, id: mediaId });
+      }
+
+      if (pathname.startsWith('/api/admin/features/') && request.method === 'DELETE') {
+        const admin = await verifyAdminSession(request, env);
+        if (!admin) return json({ error: 'Forbidden: Admin session required.' }, 403);
+        if (!verifyCsrf(request)) return json({ error: 'Invalid CSRF token.' }, 403);
+        const featId = decodeURIComponent(pathname.replace('/api/admin/features/', '').trim());
+        if (!featId) return json({ error: 'Missing feature id' }, 400);
+        try {
+          const row = await env.DB.prepare(
+            'SELECT data_json FROM featured_posts WHERE id = ?1 LIMIT 1'
+          )
+            .bind(featId)
+            .first();
+          if (row?.data_json) {
+            const f = JSON.parse(row.data_json);
+            if (typeof f.photoDataUrl === 'string' && f.photoDataUrl.startsWith('/api/media/')) {
+              const mediaId = f.photoDataUrl.replace('/api/media/', '').trim();
+              if (mediaId) {
+                await env.DB.prepare('DELETE FROM media_blobs WHERE id = ?1').bind(mediaId).run();
+                if (env.MEDIA) {
+                  await env.MEDIA.delete(mediaId).catch(() => {});
+                }
+              }
+            }
+          }
+        } catch {
+          // Proceed with deletion
+        }
+        await env.DB.prepare('DELETE FROM featured_posts WHERE id = ?1').bind(featId).run();
+        return json({ ok: true, id: featId });
       }
 
       if (pathname === '/api/admin/security-status' && request.method === 'GET') {
@@ -812,7 +881,7 @@ export default {
         return json(
           { submissions },
           200,
-          { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=60' }
+          { 'Cache-Control': 'no-store' }
         );
       }
 
