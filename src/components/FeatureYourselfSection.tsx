@@ -12,6 +12,73 @@ import { FileUpload, type FileItem } from './FileUpload';
 import { InstagramIcon } from './ClothicoLogo';
 import { sanitizeText, validateRasterImageFile } from '../utils/security';
 
+const FEATURE_PROCESS_STEPS = [
+  {
+    step: '01',
+    title: 'Order a drop',
+    desc: 'Buy any CLOTHICO piece and keep your Order ID (CLT-xxxx).',
+    icon: ShoppingBag,
+  },
+  {
+    step: '02',
+    title: 'Upload your fit',
+    desc: 'Share a fit-check photo with your name & IG handle.',
+    icon: Camera,
+  },
+  {
+    step: '03',
+    title: 'Quick verification',
+    desc: 'Admin checks your Order ID & approves the submission.',
+    icon: CheckCircle2,
+  },
+  {
+    step: '04',
+    title: 'Go live 3–7 days',
+    desc: 'Get featured on the homepage spotlight & @cl_othico.',
+    icon: Sparkles,
+  },
+];
+
+function FeatureProcessStrip({ onStart }: { onStart?: () => void }) {
+  return (
+    <div className="mb-8 rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/8 p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <p className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.14em] text-[#FF4D1C]">
+          How to get featured · 4 quick steps
+        </p>
+        {onStart && (
+          <button
+            type="button"
+            onClick={onStart}
+            className="text-[11px] font-medium text-[#EFE9DE] hover:text-[#FF4D1C] transition-colors cursor-pointer shrink-0"
+          >
+            Submit photo →
+          </button>
+        )}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {FEATURE_PROCESS_STEPS.map(({ step, title, desc, icon: Icon }) => (
+          <div
+            key={step}
+            className="rounded-xl bg-[#161513] border border-[#EFE9DE]/6 p-3.5 flex items-start gap-3"
+          >
+            <div className="w-8 h-8 rounded-lg bg-[#FF4D1C]/12 border border-[#FF4D1C]/25 flex items-center justify-center shrink-0">
+              <Icon className="w-4 h-4 text-[#FF4D1C]" strokeWidth={1.6} />
+            </div>
+            <div className="min-w-0">
+              <p className="font-[family-name:var(--font-mono)] text-[10px] text-[#8A847A]">
+                Step {step}
+              </p>
+              <h3 className="text-xs font-semibold text-[#EFE9DE] mt-0.5">{title}</h3>
+              <p className="text-[11px] text-[#AAA398] leading-snug mt-0.5">{desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const EASE = [0.22, 1, 0.36, 1] as const;
 const FEATURED_KEY = 'clothico_featured_v1';
 
@@ -341,6 +408,8 @@ export const FeatureYourselfSection: React.FC<FeatureYourselfSectionProps> = ({
             )}
           </div>
 
+          <FeatureProcessStrip onStart={onNavigateFeature} />
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {liveFeatured.slice(0, 3).map((item) => (
               <article
@@ -447,6 +516,8 @@ export const FeatureYourselfSection: React.FC<FeatureYourselfSectionProps> = ({
         </div>
 
         {/* TAB 1: LIVE SPOTLIGHT */}
+        <FeatureProcessStrip onStart={tab === 'spotlight' ? () => setTab('submit') : undefined} />
+
         {tab === 'spotlight' && (
           <div className="space-y-8">
             {liveFeatured.length === 0 ? (
