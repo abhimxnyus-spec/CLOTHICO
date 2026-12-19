@@ -28,6 +28,7 @@ import {
   getWishlistIds,
   toggleWishlistId,
 } from '../utils/storeExtras';
+import { calculateOrderGst } from '../utils/gst';
 
 interface StoredOrderRecord {
   orderId: string;
@@ -219,11 +220,20 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
             addresses?: SavedAddress[] | null;
             fit?: FitProfile | null;
             tickets?: SupportTicket[] | null;
+            wishlist?: string[] | null;
           } | null
         ) => {
           if (data?.addresses) setAddresses(data.addresses);
           if (data?.fit) setProfile(data.fit);
           if (data?.tickets) setTickets(data.tickets);
+          if (Array.isArray(data?.wishlist) && data.wishlist.length > 0) {
+            setWishlistIds(data.wishlist);
+            try {
+              localStorage.setItem('clothico_wishlist_v1', JSON.stringify(data.wishlist));
+            } catch {
+              // ignore
+            }
+          }
         }
       )
       .catch(() => {});
@@ -726,6 +736,40 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                           >
                             Request Return / Exchange
                           </button>
+                          {(o.status || 'Pending') === 'Pending' && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!window.confirm(`Cancel order ${o.orderId}?`)) return;
+                                try {
+                                  const res = await apiFetch('/orders/cancel', {
+                                    method: 'POST',
+                                    body: JSON.stringify({
+                                      orderCode: o.orderId,
+                                      customerPhone: o.customerPhone,
+                                      reason: 'Cancelled by customer',
+                                    }),
+                                  });
+                                  if (!res.ok && res.status !== 404) {
+                                    const err = (await res.json().catch(() => null)) as { error?: string } | null;
+                                    showToast(err?.error || 'Could not cancel order');
+                                    return;
+                                  }
+                                } catch {
+                                  // offline fallback: update local view
+                                }
+                                setOrders((prev) =>
+                                  prev.map((row) =>
+                                    row.orderId === o.orderId ? { ...row, status: 'Cancelled' } : row
+                                  )
+                                );
+                                showToast(`Order ${o.orderId} cancelled`);
+                              }}
+                              className="h-9 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-300 cursor-pointer"
+                            >
+                              Cancel Order
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setInvoiceOrder(o)}
@@ -771,7 +815,12 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            setWishlistIds(toggleWishlistId(p.id));
+                            const next = toggleWishlistId(p.id);
+                            setWishlistIds(next);
+                            void apiFetch('/customer/profile', {
+                              method: 'POST',
+                              body: JSON.stringify({ wishlist: next }),
+                            }).catch(() => {});
                             showToast('Removed from wishlist');
                           }}
                           className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#12110F]/85 text-[#FF4D1C] flex items-center justify-center cursor-pointer"
@@ -1284,15 +1333,33 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       )}
 
       {/* Invoice Modal */}
-      {invoiceOrder && (
+      {invoiceOrder && (() => {
+        const gstItems = (Array.isArray(invoiceOrder.items) ? invoiceOrder.items : []).map((raw) => {
+          const it = raw as { name?: string; garmentType?: string; quantity?: number; price?: number };
+          return {
+            name: String(it.name || 'CLOTHICO Garment'),
+            garmentType: it.garmentType,
+            quantity: Math.max(1, Number(it.quantity || 1)),
+            price: Math.max(0, Number(it.price || 0)),
+          };
+        });
+        const gst = calculateOrderGst(
+          gstItems.length > 0
+            ? gstItems
+            : [{ name: 'CLOTHICO Order', quantity: 1, price: invoiceOrder.total }],
+          invoiceOrder.address
+        );
+        return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="bg-[#1C1A18] border border-[#EFE9DE]/12 rounded-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-[#1C1A18] border border-[#EFE9DE]/12 rounded-2xl max-w-lg w-full p-6 space-y-4">
             <div className="flex items-start justify-between border-b border-[#EFE9DE]/10 pb-3">
               <div>
                 <span className="font-[family-name:var(--font-display)] text-base font-bold tracking-[0.2em]">
                   CLOTHICO
                 </span>
-                <p className="text-[11px] text-[#8A847A]">Tax Invoice · Jammu, J&amp;K</p>
+                <p className="text-[11px] text-[#8A847A]">
+                  Tax Invoice (GST Inclusive) · Ranibagh, Jammu, J&amp;K 180003
+                </p>
               </div>
               <div className="text-right text-xs">
                 <p className="font-[family-name:var(--font-mono)] font-bold">{invoiceOrder.orderId}</p>
@@ -1305,6 +1372,61 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               <p className="text-[#8A847A] uppercase text-[10px]">Billed To</p>
               <p className="font-semibold text-[#EFE9DE]">{invoiceOrder.customerName}</p>
               <p className="text-[#AAA398]">{invoiceOrder.address || 'Ranibagh, Jammu'}</p>
+            </div>
+            <div className="rounded-xl border border-[#EFE9DE]/10 overflow-hidden">
+              <table className="w-full text-[11px]">
+                <thead className="bg-[#12110F] text-[#8A847A]">
+                  <tr>
+                    <th className="text-left px-3 py-2 font-medium">Item</th>
+                    <th className="text-center px-2 py-2 font-medium">HSN</th>
+                    <th className="text-center px-2 py-2 font-medium">GST</th>
+                    <th className="text-right px-3 py-2 font-medium">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFE9DE]/8">
+                  {gst.lines.map((line, i) => (
+                    <tr key={`${line.name}-${i}`}>
+                      <td className="px-3 py-2 text-[#EFE9DE]">
+                        {line.name} × {line.quantity}
+                      </td>
+                      <td className="px-2 py-2 text-center font-[family-name:var(--font-mono)] text-[#8A847A]">
+                        {line.hsn}
+                      </td>
+                      <td className="px-2 py-2 text-center font-[family-name:var(--font-mono)] text-[#8A847A]">
+                        {line.gstRate}%
+                      </td>
+                      <td className="px-3 py-2 text-right font-[family-name:var(--font-mono)] text-[#EFE9DE]">
+                        ₹{line.grossAmount.toLocaleString('en-IN')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="text-xs space-y-1 pt-2 border-t border-[#EFE9DE]/10">
+              <div className="flex justify-between text-[#AAA398]">
+                <span>Taxable Value</span>
+                <span className="font-[family-name:var(--font-mono)]">
+                  ₹{gst.totalTaxable.toFixed(2)}
+                </span>
+              </div>
+              {gst.isIntraState ? (
+                <>
+                  <div className="flex justify-between text-[#AAA398]">
+                    <span>CGST (Intra-State J&amp;K)</span>
+                    <span className="font-[family-name:var(--font-mono)]">₹{gst.cgst.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-[#AAA398]">
+                    <span>SGST (Intra-State J&amp;K)</span>
+                    <span className="font-[family-name:var(--font-mono)]">₹{gst.sgst.toFixed(2)}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between text-[#AAA398]">
+                  <span>IGST (Inter-State)</span>
+                  <span className="font-[family-name:var(--font-mono)]">₹{gst.igst.toFixed(2)}</span>
+                </div>
+              )}
             </div>
             <div className="flex justify-between font-bold text-sm pt-3 border-t border-[#EFE9DE]/10">
               <span>Total Paid</span>
@@ -1330,7 +1452,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

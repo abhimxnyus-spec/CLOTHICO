@@ -402,6 +402,25 @@ export default {
         );
       }
 
+      if (pathname === '/api/auth/me' && request.method === 'GET') {
+        const session = await verifyUserSession(request, env);
+        if (!session) return json({ error: 'Unauthorized' }, 401);
+        const role =
+          session.role === 'admin' && String(session.email || '').toLowerCase() === ADMIN_EMAIL
+            ? 'admin'
+            : 'customer';
+        return json({
+          ok: true,
+          user: {
+            id: session.sub || session.id || null,
+            name: session.name || '',
+            email: session.email,
+            phone: session.phone || '',
+            role,
+          },
+        });
+      }
+
       if (pathname === '/api/auth/logout' && request.method === 'POST') {
         return new Response(JSON.stringify({ ok: true }), {
           status: 200,
@@ -852,7 +871,7 @@ export default {
         const email = String(session.email).toLowerCase();
         if (request.method === 'GET') {
           const row = await env.DB.prepare(
-            'SELECT addresses_json, fit_json, tickets_json FROM customer_profiles WHERE email = ?1 LIMIT 1'
+            'SELECT addresses_json, fit_json, tickets_json, wishlist_json, returns_json FROM customer_profiles WHERE email = ?1 LIMIT 1'
           )
             .bind(email)
             .first();
@@ -860,23 +879,27 @@ export default {
             addresses: row?.addresses_json ? JSON.parse(row.addresses_json) : null,
             fit: row?.fit_json ? JSON.parse(row.fit_json) : null,
             tickets: row?.tickets_json ? JSON.parse(row.tickets_json) : null,
+            wishlist: row?.wishlist_json ? JSON.parse(row.wishlist_json) : null,
+            returns: row?.returns_json ? JSON.parse(row.returns_json) : null,
           });
         }
         if (request.method === 'POST') {
           if (!verifyCsrf(request)) return json({ error: 'Invalid CSRF token.' }, 403);
           const body = await request.json();
           const existing = await env.DB.prepare(
-            'SELECT addresses_json, fit_json, tickets_json FROM customer_profiles WHERE email = ?1 LIMIT 1'
+            'SELECT addresses_json, fit_json, tickets_json, wishlist_json, returns_json FROM customer_profiles WHERE email = ?1 LIMIT 1'
           )
             .bind(email)
             .first();
           const addrJson = body.addresses !== undefined ? JSON.stringify(body.addresses) : existing?.addresses_json || null;
           const fitJson = body.fit !== undefined ? JSON.stringify(body.fit) : existing?.fit_json || null;
           const tktJson = body.tickets !== undefined ? JSON.stringify(body.tickets) : existing?.tickets_json || null;
+          const wishJson = body.wishlist !== undefined ? JSON.stringify(body.wishlist) : existing?.wishlist_json || null;
+          const retJson = body.returns !== undefined ? JSON.stringify(body.returns) : existing?.returns_json || null;
           await env.DB.prepare(
-            'INSERT OR REPLACE INTO customer_profiles (email, addresses_json, fit_json, tickets_json, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)'
+            'INSERT OR REPLACE INTO customer_profiles (email, addresses_json, fit_json, tickets_json, wishlist_json, returns_json, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)'
           )
-            .bind(email, addrJson, fitJson, tktJson, Date.now())
+            .bind(email, addrJson, fitJson, tktJson, wishJson, retJson, Date.now())
             .run();
           return json({ ok: true });
         }
@@ -1072,6 +1095,119 @@ export default {
         return json({ ok: true, id: orderId, status, whatsapp });
       }
 
+      if (pathname === '/api/reviews') {
+        if (request.method === 'GET') {
+          const productId = url.searchParams.get('productId')?.trim();
+          const stmt = productId
+            ? env.DB.prepare(
+                'SELECT id, product_id as productId, author_name as authorName, rating, title, comment, verified_buyer as verifiedBuyer, created_at as createdAt FROM product_reviews WHERE product_id = ?1 AND status = "approved" ORDER BY created_at DESC LIMIT 50'
+              ).bind(productId)
+            : env.DB.prepare(
+                'SELECT id, product_id as productId, author_name as authorName, rating, title, comment, verified_buyer as verifiedBuyer, created_at as createdAt FROM product_reviews WHERE status = "approved" ORDER BY created_at DESC LIMIT 50'
+              );
+          const { results } = await stmt.all();
+          const reviews = (results || []).map((r) => ({
+            ...r,
+            verifiedBuyer: Boolean(r.verifiedBuyer),
+          }));
+          return json({ reviews });
+        }
+        if (request.method === 'POST') {
+          const body = await request.json();
+          const productId = String(body.productId || '').trim().slice(0, 64);
+          const authorName = String(body.authorName || '').trim().slice(0, 80);
+          const authorEmail = body.authorEmail ? String(body.authorEmail).trim().toLowerCase().slice(0, 120) : null;
+          const rating = Math.round(Number(body.rating || 0));
+          const title = String(body.title || '').trim().slice(0, 120);
+          const comment = String(body.comment || '').trim().slice(0, 1000);
+          if (!productId || authorName.length < 2 || comment.length < 5 || rating < 1 || rating > 5) {
+            return json({ error: 'Invalid review fields.' }, 400);
+          }
+          let verifiedBuyer = 0;
+          if (authorEmail) {
+            const match = await env.DB.prepare(
+              'SELECT id FROM orders WHERE LOWER(customer_email) = ?1 AND status != "Cancelled" LIMIT 1'
+            )
+              .bind(authorEmail)
+              .first();
+            if (match) verifiedBuyer = 1;
+          }
+          const id = `rev-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          await env.DB.prepare(
+            'INSERT INTO product_reviews (id, product_id, author_name, author_email, rating, title, comment, verified_buyer, status, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, "pending", ?9)'
+          )
+            .bind(id, productId, authorName, authorEmail, rating, title, comment, verifiedBuyer, Date.now())
+            .run();
+          return json({ ok: true, id, verifiedBuyer: Boolean(verifiedBuyer), status: 'pending' }, 201);
+        }
+      }
+
+      if (pathname === '/api/admin/reviews' && request.method === 'GET') {
+        const admin = await verifyAdminSession(request, env);
+        if (!admin) return json({ error: 'Forbidden: Admin session required.' }, 403);
+        const { results } = await env.DB.prepare(
+          'SELECT id, product_id as productId, author_name as authorName, author_email as authorEmail, rating, title, comment, verified_buyer as verifiedBuyer, status, created_at as createdAt FROM product_reviews ORDER BY created_at DESC LIMIT 100'
+        ).all();
+        return json({ reviews: results || [] });
+      }
+
+      if (pathname.startsWith('/api/admin/reviews/') && (request.method === 'PATCH' || request.method === 'DELETE')) {
+        const admin = await verifyAdminSession(request, env);
+        if (!admin) return json({ error: 'Forbidden: Admin session required.' }, 403);
+        if (!verifyCsrf(request)) return json({ error: 'Invalid CSRF token.' }, 403);
+        const revId = pathname.replace('/api/admin/reviews/', '').trim();
+        if (!revId) return json({ error: 'Missing review id' }, 400);
+        if (request.method === 'DELETE') {
+          await env.DB.prepare('DELETE FROM product_reviews WHERE id = ?1').bind(revId).run();
+          return json({ ok: true });
+        }
+        const body = await request.json();
+        const status = String(body.status || '');
+        if (!['pending', 'approved', 'rejected'].includes(status)) {
+          return json({ error: 'Invalid review status' }, 400);
+        }
+        await env.DB.prepare('UPDATE product_reviews SET status = ?1 WHERE id = ?2')
+          .bind(status, revId)
+          .run();
+        return json({ ok: true, id: revId, status });
+      }
+
+      if (pathname === '/api/orders/cancel' && request.method === 'POST') {
+        const body = await request.json();
+        const orderCode = String(body.orderCode || '').trim().toUpperCase();
+        const phone = String(body.customerPhone || '').replace(/\D/g, '').slice(-10);
+        const reason = String(body.reason || 'Customer requested cancellation').trim().slice(0, 200);
+        if (!orderCode) return json({ error: 'Missing order code.' }, 400);
+
+        const row = await env.DB.prepare(
+          'SELECT id, order_code, customer_phone, customer_email, status FROM orders WHERE UPPER(order_code) = ?1 LIMIT 1'
+        )
+          .bind(orderCode)
+          .first();
+        if (!row) return json({ error: 'Order not found.' }, 404);
+
+        const session = await verifyUserSession(request, env);
+        const isOwnerByEmail =
+          session &&
+          row.customer_email &&
+          String(session.email || '').toLowerCase() === String(row.customer_email).toLowerCase();
+        const rowPhone = String(row.customer_phone || '').replace(/\D/g, '').slice(-10);
+        const isOwnerByPhone = phone.length >= 10 && rowPhone.length >= 10 && phone === rowPhone;
+        const isAdmin = await verifyAdminSession(request, env);
+        if (!isOwnerByEmail && !isOwnerByPhone && !isAdmin) {
+          return json({ error: 'Not authorized to cancel this order.' }, 403);
+        }
+        if (row.status !== 'Pending') {
+          return json({ error: `Orders in "${row.status}" status cannot be cancelled self-serve.` }, 409);
+        }
+        await env.DB.prepare(
+          'UPDATE orders SET status = "Cancelled", cancel_reason = ?1, cancelled_at = ?2 WHERE id = ?3'
+        )
+          .bind(reason, Date.now(), row.id)
+          .run();
+        return json({ ok: true, orderCode: row.order_code, status: 'Cancelled' });
+      }
+
       if (pathname === '/api/orders') {
         if (request.method === 'GET') {
           const code = url.searchParams.get('code')?.trim().toUpperCase();
@@ -1104,6 +1240,56 @@ export default {
 
         if (request.method === 'POST') {
           const body = await request.json();
+          const items = Array.isArray(body.items) ? body.items : [];
+          if (items.length === 0) {
+            return json({ error: 'Order must contain at least one item.' }, 400);
+          }
+
+          // Recompute subtotal from supplied items safely
+          const clientSubtotal = items.reduce(
+            (sum, item) => sum + Math.max(0, Number(item?.price || 0)) * Math.max(1, Number(item?.quantity || 1)),
+            0
+          );
+
+          // Server-side coupon enforcement against promo_codes table when present
+          let cleanCouponCode = body.couponCode ? String(body.couponCode).trim().toUpperCase().slice(0, 32) : null;
+          let serverDiscount = Math.max(0, Math.round(Number(body.discount || 0)));
+          let freeViaCoupon = false;
+
+          if (cleanCouponCode) {
+            const promoRow = await env.DB.prepare(
+              'SELECT data_json FROM promo_codes WHERE UPPER(code) = ?1 LIMIT 1'
+            )
+              .bind(cleanCouponCode)
+              .first();
+            if (promoRow?.data_json) {
+              try {
+                const coupon = JSON.parse(promoRow.data_json);
+                if (!coupon.active) {
+                  return json({ error: `Coupon ${cleanCouponCode} is no longer active.` }, 400);
+                }
+                if (clientSubtotal < Number(coupon.minOrder || 0)) {
+                  return json({ error: `Coupon ${cleanCouponCode} requires minimum order ₹${coupon.minOrder}.` }, 400);
+                }
+                if (coupon.type === 'percent') {
+                  serverDiscount = Math.round((clientSubtotal * Number(coupon.value || 0)) / 100);
+                } else if (coupon.type === 'flat') {
+                  serverDiscount = Math.min(clientSubtotal, Math.round(Number(coupon.value || 0)));
+                } else if (coupon.type === 'freeship') {
+                  serverDiscount = 0;
+                  freeViaCoupon = true;
+                }
+              } catch {
+                // Keep fallback if stored JSON is malformed
+              }
+            }
+          }
+
+          const deliveryMode = String(body.deliveryMode || 'delivery');
+          const shipping =
+            deliveryMode === 'pickup' || clientSubtotal >= 1999 || freeViaCoupon ? 0 : 79;
+          const serverTotal = Math.max(0, clientSubtotal - serverDiscount + shipping);
+
           const orderCode = String(
             body.orderCode || `CLT-${Math.floor(1000 + Math.random() * 9000)}`
           );
@@ -1116,32 +1302,63 @@ export default {
               String(body.customerName || 'Guest').slice(0, 80),
               String(body.customerPhone || '').slice(0, 20),
               body.customerEmail ? String(body.customerEmail).slice(0, 120) : null,
-              String(body.deliveryMode || 'delivery'),
+              deliveryMode,
               String(body.address || '').slice(0, 300),
               String(body.paymentMethod || 'UPI'),
-              body.couponCode ? String(body.couponCode).slice(0, 32) : null,
-              Number(body.discount || 0),
-              JSON.stringify(body.items || []),
-              Number(body.totalInr || 0),
+              cleanCouponCode,
+              serverDiscount,
+              JSON.stringify(items),
+              serverTotal,
               Date.now()
             )
             .run();
+
+          // Best-effort atomic stock decrement per product in products_catalog
+          try {
+            const updates = [];
+            for (const item of items) {
+              const pid = String(item?.productId || '').trim();
+              const qty = Math.max(1, Number(item?.quantity || 1));
+              const sz = String(item?.size || '').trim();
+              if (!pid) continue;
+              const pRow = await env.DB.prepare(
+                'SELECT data_json FROM products_catalog WHERE id = ?1 LIMIT 1'
+              )
+                .bind(pid)
+                .first();
+              if (!pRow?.data_json) continue;
+              const prod = JSON.parse(pRow.data_json);
+              if (prod.sizeStock && typeof prod.sizeStock === 'object' && sz in prod.sizeStock) {
+                prod.sizeStock[sz] = Math.max(0, Number(prod.sizeStock[sz] || 0) - qty);
+                const totalLeft = Object.values(prod.sizeStock).reduce((a, b) => a + Number(b || 0), 0);
+                prod.outOfStock = totalLeft <= 0;
+                updates.push(
+                  env.DB.prepare('UPDATE products_catalog SET data_json = ?1, updated_at = ?2 WHERE id = ?3')
+                    .bind(JSON.stringify(prod), Date.now(), pid)
+                );
+              }
+            }
+            if (updates.length > 0) await env.DB.batch(updates);
+          } catch {
+            // Non-blocking stock sync
+          }
+
           const ownerPhone = env.WHATSAPP_ADMIN_PHONE || '916005569744';
           await Promise.allSettled([
             sendWhatsAppNotification(
               env,
               ownerPhone,
-              `New CLOTHICO Order ${orderCode} from ${String(body.customerName || 'Guest')} (${String(body.customerPhone || '')}) — ₹${Number(body.totalInr || 0)} (${String(body.paymentMethod || 'UPI')})`
+              `New CLOTHICO Order ${orderCode} from ${String(body.customerName || 'Guest')} (${String(body.customerPhone || '')}) — ₹${serverTotal} (${String(body.paymentMethod || 'UPI')})`
             ),
             body.customerPhone
               ? sendWhatsAppNotification(
                   env,
                   body.customerPhone,
-                  `Thank you for ordering from CLOTHICO! Your order ${orderCode} (₹${Number(body.totalInr || 0)}) is confirmed. Track at https://clothico-store.pages.dev/track-order`
+                  `Thank you for ordering from CLOTHICO! Your order ${orderCode} (₹${serverTotal}) is confirmed. Track at https://clothico-store.pages.dev/track-order`
                 )
               : Promise.resolve(),
           ]);
-          return json({ ok: true, order: { id: res.meta?.last_row_id, orderCode } }, 201);
+          return json({ ok: true, order: { id: res.meta?.last_row_id, orderCode, totalInr: serverTotal, discount: serverDiscount } }, 201);
         }
       }
 

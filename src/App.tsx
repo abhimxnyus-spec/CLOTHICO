@@ -216,6 +216,44 @@ export function App() {
     }
   }, []);
 
+  // Hydrate & verify session truth from server cookie (/api/auth/me)
+  useEffect(() => {
+    const controller = new AbortController();
+    apiFetch('/auth/me', { signal: controller.signal })
+      .then(async (res) => {
+        if (res.status === 401) {
+          // Only clear if we actually had a local session claiming to be logged in
+          setCurrentUser((prev) => {
+            if (!prev) return null;
+            try {
+              localStorage.removeItem(SESSION_STORAGE_KEY);
+              localStorage.removeItem(ADMIN_ACTIVITY_KEY);
+            } catch {
+              // ignore
+            }
+            return null;
+          });
+          return;
+        }
+        if (!res.ok) return; // keep existing state when offline/404 in dev
+        const data = (await res.json()) as { user?: ClothicoUser };
+        if (!data?.user?.email) return;
+        const verified: ClothicoUser = isStrictAdmin(data.user)
+          ? data.user
+          : { ...data.user, role: 'customer' };
+        setCurrentUser(verified);
+        try {
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(verified));
+        } catch {
+          // ignore
+        }
+      })
+      .catch(() => {
+        // Offline or backend API not running — retain current state gracefully
+      });
+    return () => controller.abort();
+  }, []);
+
   // Auto-logout admin after 5 minutes of inactivity
   useEffect(() => {
     if (!isStrictAdmin(currentUser)) return;
