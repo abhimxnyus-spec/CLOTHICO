@@ -3,7 +3,7 @@
 @theme {
   --font-display: "Bitter", "Noto Sans Devanagari", serif;
   --font-sans: "DM Sans", "Noto Sans Devanagari", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-mono: "DM Sans", "Noto Sans Devanagari", sans-serif;
 }
 
 @layer base {
