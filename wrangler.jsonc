@@ -7,7 +7,7 @@
     {
       "binding": "DB",
       "database_name": "clothico-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+      "database_id": "31266ba8-c8c4-4f81-b4aa-f6238f89523d"
     }
   ],
   "r2_buckets": [
