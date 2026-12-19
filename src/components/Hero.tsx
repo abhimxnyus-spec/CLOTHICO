@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
-import { ArrowRight, PenTool, MapPin, Layers, Tag, Truck } from 'lucide-react';
+import { ArrowRight, PenTool, MapPin, Layers, Tag, Truck, Sparkles, X } from 'lucide-react';
 import { type AppRoute } from '../App';
 import { InstagramIcon } from './ClothicoLogo';
 import {
+  FEATURE_PROCESS_STEPS,
   getLiveFeaturedSubmissions,
   type FeatureSubmission,
 } from './FeatureYourselfSection';
@@ -73,6 +74,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
   const [featuredList, setFeaturedList] = useState<FeatureSubmission[]>(() =>
     getLiveFeaturedSubmissions()
   );
+  const [showFeatureProcess, setShowFeatureProcess] = useState(false);
 
   useEffect(() => {
     const syncFeatured = () => setFeaturedList(getLiveFeaturedSubmissions());
@@ -262,6 +264,18 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             transition={{ duration: 0.65, delay: 0.15, ease: EASE }}
             className="lg:col-span-6"
           >
+            <div className="flex items-center justify-end mb-2.5 px-1">
+              <button
+                type="button"
+                onClick={() => setShowFeatureProcess(true)}
+                className="inline-flex items-center gap-1.5 text-[11px] font-[family-name:var(--font-mono)] text-[#AAA398] hover:text-[#FF4D1C] transition-colors cursor-pointer group"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#FF4D1C]" strokeWidth={1.75} />
+                <span className="underline decoration-[#EFE9DE]/20 underline-offset-4 group-hover:decoration-[#FF4D1C]">
+                  Wanna get featured here?
+                </span>
+              </button>
+            </div>
             <div className="relative rounded-[20px] bg-[#12110F] border border-[#EFE9DE]/10 overflow-hidden">
               <div className="relative aspect-[4/4.3] sm:aspect-[4/4] w-full overflow-hidden">
                 <AnimatePresence mode="wait">
@@ -355,6 +369,88 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
           </motion.div>
         </div>
       </div>
+
+      {/* How to get featured modal */}
+      <AnimatePresence>
+        {showFeatureProcess && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowFeatureProcess(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.22, ease: EASE }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/12 p-5 sm:p-6 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-4 mb-5">
+                <div>
+                  <p className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.14em] text-[#FF4D1C] mb-1">
+                    Get Featured · 3–7 Days Live
+                  </p>
+                  <h3 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[#EFE9DE]">
+                    How to get featured here
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFeatureProcess(false)}
+                  aria-label="Close"
+                  className="w-8 h-8 rounded-lg bg-[#161513] border border-[#EFE9DE]/10 text-[#AAA398] hover:text-[#EFE9DE] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {FEATURE_PROCESS_STEPS.map(({ step, title, desc, icon: Icon }) => (
+                  <div
+                    key={step}
+                    className="rounded-xl bg-[#161513] border border-[#EFE9DE]/8 p-3.5 flex items-start gap-3"
+                  >
+                    <div className="w-9 h-9 rounded-lg bg-[#FF4D1C]/12 border border-[#FF4D1C]/25 flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4 text-[#FF4D1C]" strokeWidth={1.7} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-[family-name:var(--font-mono)] text-[10px] text-[#8A847A]">
+                        Step {step}
+                      </p>
+                      <h4 className="text-sm font-semibold text-[#EFE9DE] leading-snug">{title}</h4>
+                      <p className="text-xs text-[#AAA398] mt-0.5 leading-relaxed">{desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowFeatureProcess(false)}
+                  className="h-10 px-4 rounded-xl border border-[#EFE9DE]/12 text-xs text-[#AAA398] hover:text-[#EFE9DE] cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFeatureProcess(false);
+                    onNavigate('/feature');
+                  }}
+                  className="inline-flex items-center gap-1.5 h-10 px-5 rounded-xl bg-[#FF4D1C] hover:bg-[#e54317] text-[#12110F] text-xs font-semibold cursor-pointer"
+                >
+                  <span>Submit your photo</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };

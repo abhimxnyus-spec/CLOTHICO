@@ -12,7 +12,7 @@ import { FileUpload, type FileItem } from './FileUpload';
 import { InstagramIcon } from './ClothicoLogo';
 import { sanitizeText, validateRasterImageFile } from '../utils/security';
 
-const FEATURE_PROCESS_STEPS = [
+export const FEATURE_PROCESS_STEPS = [
   {
     step: '01',
     title: 'Order a drop',
