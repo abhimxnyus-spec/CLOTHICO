@@ -421,7 +421,7 @@ export const BRAND_INFO = {
   whatsappNumber: '916005569744',
   location: 'Ranibagh, Airport Road (Near Amantran Hotel, Satwari), Jammu',
   instagramUrl: 'https://www.instagram.com/CL_OTHICO',
-  storeMapUrl: 'https://share.google/9kSycjgJhiihGUKci',
+  storeMapUrl: 'https://maps.app.goo.gl/goWDiqQRABPR4MzPA',
 };
 
 export const PRODUCTS_STORAGE_KEY = 'clothico_products_v1';
