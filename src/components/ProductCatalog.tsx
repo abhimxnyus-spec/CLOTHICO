@@ -29,11 +29,12 @@ interface ProductCatalogProps {
 
 const CATEGORIES = [
   { id: 'all', label: 'All drops' },
+  { id: 'upper-wears', label: 'Upper wears' },
   { id: 'hoodies', label: 'Hoodies' },
   { id: 'zippers', label: 'Double zipper' },
   { id: 'acid-wash', label: 'Acid wash' },
   { id: 'tees', label: 'Tees & waffle' },
-  { id: 'bags', label: 'Custom bags' },
+  { id: 'bags', label: 'Bags' },
   { id: 'wishlist', label: 'Saved' },
 ] as const;
 
@@ -71,6 +72,8 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
   const filtered = (
     activeCategory === 'all'
       ? products
+      : activeCategory === 'upper-wears'
+      ? products.filter((p) => p.category !== 'bags')
       : activeCategory === 'wishlist'
       ? products.filter((p) => wishlistIds.includes(p.id))
       : products.filter((p) => p.category === activeCategory)
@@ -108,7 +111,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
           </div>
 
           {/* Category Tabs */}
-          <div className="flex flex-wrap sm:flex-nowrap gap-1 bg-[#12110F] p-1 rounded-[10px] border border-[#EFE9DE]/8">
+          <div className="flex overflow-x-auto max-w-full gap-1 bg-[#12110F] p-1 rounded-[10px] border border-[#EFE9DE]/8">
             {CATEGORIES.map((cat) => {
               const active = activeCategory === cat.id;
               return (
@@ -181,11 +184,99 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
           </div>
         </div>
 
-        {/* Grid */}
+        {/* Grids: Separated Upper Wears & Bags sections on 'All drops' */}
         {filtered.length === 0 ? (
           <div className="rounded-[14px] bg-[#1C1A18] border border-[#EFE9DE]/8 p-10 text-center text-sm text-[#8A847A]">
             No products match your search. Try clearing the filter.
           </div>
+        ) : activeCategory === 'all' ? (
+          (() => {
+            const upperWears = filtered.filter((p) => p.category !== 'bags');
+            const bags = filtered.filter((p) => p.category === 'bags');
+            return (
+              <div className="space-y-16">
+                {upperWears.length > 0 && (
+                  <div id="upper-wears-section">
+                    <div className="flex flex-wrap items-end justify-between gap-3 pb-4 mb-6 border-b border-[#EFE9DE]/10">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF4D1C] font-semibold mb-1">
+                          Apparel · {upperWears.length} {upperWears.length === 1 ? 'item' : 'items'}
+                        </p>
+                        <h3 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-semibold text-[#EFE9DE]">
+                          Upper Wears
+                        </h3>
+                        <p className="text-xs text-[#8A847A] mt-0.5">
+                          Heavyweight hoodies, double zippers, acid-wash &amp; waffle tees
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveCategory('upper-wears')}
+                        className="text-xs font-medium text-[#AAA398] hover:text-[#FF4D1C] transition-colors cursor-pointer"
+                      >
+                        View only upper wears →
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      <AnimatePresence mode="popLayout">
+                        {upperWears.map((product) => (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            isSaved={wishlistIds.includes(product.id)}
+                            onToggleSave={() => setWishlistIds(toggleWishlistId(product.id))}
+                            onAddToCart={onAddToCart}
+                            onCustomizeProduct={onCustomizeProduct}
+                            onQuickView={onQuickView}
+                          />
+                        ))}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                )}
+
+                {bags.length > 0 && (
+                  <div id="bags-section">
+                    <div className="flex flex-wrap items-end justify-between gap-3 pb-4 mb-6 border-b border-[#EFE9DE]/10">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.14em] text-[#FF4D1C] font-semibold mb-1">
+                          Carry · {bags.length} {bags.length === 1 ? 'item' : 'items'}
+                        </p>
+                        <h3 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-semibold text-[#EFE9DE]">
+                          Bags
+                        </h3>
+                        <p className="text-xs text-[#8A847A] mt-0.5">
+                          380 GSM heavyweight canvas tote bags with custom print options
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveCategory('bags')}
+                        className="text-xs font-medium text-[#AAA398] hover:text-[#FF4D1C] transition-colors cursor-pointer"
+                      >
+                        View only bags →
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      <AnimatePresence mode="popLayout">
+                        {bags.map((product) => (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            isSaved={wishlistIds.includes(product.id)}
+                            onToggleSave={() => setWishlistIds(toggleWishlistId(product.id))}
+                            onAddToCart={onAddToCart}
+                            onCustomizeProduct={onCustomizeProduct}
+                            onQuickView={onQuickView}
+                          />
+                        ))}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <AnimatePresence mode="popLayout">
