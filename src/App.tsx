@@ -23,6 +23,7 @@ import type { ClothicoUser } from './components/AuthModal';
 import { apiFetch } from './utils/api';
 import { isStrictAdmin } from './utils/security';
 import { Footer16 } from './components/Footer16';
+import { PageBackBar } from './components/PageBackBar';
 
 const CustomStudio = lazy(() =>
   import('./components/CustomStudio').then((m) => ({ default: m.CustomStudio }))
@@ -546,8 +547,8 @@ export function App() {
                   setQuickViewColor(col);
                 }}
               />
-              <section className="py-20 bg-[#12110F] border-t border-[#EFE9DE]/8">
-                <div className="max-w-7xl mx-auto px-6 lg:px-8">
+              <section className="py-16 sm:py-20 bg-[#12110F] border-t border-[#EFE9DE]/8 overflow-hidden">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <div className="text-center max-w-xl mx-auto mb-8">
                     <p className="font-[family-name:var(--font-mono)] text-xs text-[#8A847A] mb-2">
                       Drop orbit
@@ -556,7 +557,7 @@ export function App() {
                       Explore the 450 GSM lineup
                     </h2>
                   </div>
-                  <div className="sm:h-[650px] h-[460px] w-full flex flex-col items-center justify-center">
+                  <div className="sm:h-[650px] h-[420px] w-full flex flex-col items-center justify-center">
                     <RadialCarousel
                       items={lookbookItems}
                       radius={235}
@@ -587,7 +588,8 @@ export function App() {
           )}
 
           {route === '/drops' && (
-            <div className="pt-16">
+            <div>
+              <PageBackBar onFallbackHome={() => navigate('/')} />
               <ProductCatalog
                 onAddToCart={handleAddToCart}
                 onCustomizeProduct={handleCustomizeProduct}
@@ -600,7 +602,8 @@ export function App() {
           )}
 
           {route === '/studio' && (
-            <div className="pt-16">
+            <div>
+              <PageBackBar onFallbackHome={() => navigate('/')} />
               <Suspense
                 fallback={
                   <div className="py-24 text-center text-xs text-[#AAA398]">
@@ -618,25 +621,29 @@ export function App() {
           )}
 
           {route === '/craft' && (
-            <div className="pt-16">
+            <div>
+              <PageBackBar onFallbackHome={() => navigate('/')} />
               <CraftAndStore showStore={false} />
             </div>
           )}
 
           {route === '/store' && (
-            <div className="pt-16">
+            <div>
+              <PageBackBar onFallbackHome={() => navigate('/')} />
               <CraftAndStore showCraft={false} />
             </div>
           )}
 
           {route === '/founder' && (
-            <div className="pt-16">
+            <div>
+              <PageBackBar onFallbackHome={() => navigate('/')} />
               <FounderSection />
             </div>
           )}
 
           {route === '/feature' && (
-            <div className="pt-16">
+            <div>
+              <PageBackBar onFallbackHome={() => navigate('/')} />
               <FeatureYourselfSection
                 onBuyProduct={(productId) => {
                   const prod = getStoredProducts().find((p) => p.id === productId);
@@ -650,7 +657,8 @@ export function App() {
           )}
 
           {route === '/faq' && (
-            <div className="pt-16">
+            <div>
+              <PageBackBar onFallbackHome={() => navigate('/')} />
               <OrderFaqSection />
             </div>
           )}
@@ -700,7 +708,8 @@ export function App() {
           )}
 
           {route === '/fonts' && (
-            <div className="pt-16">
+            <div>
+              <PageBackBar onFallbackHome={() => navigate('/')} />
               <Suspense fallback={<div className="py-24 text-center text-xs text-[#AAA398]">Loading...</div>}>
                 <FontPreviewPage
                   activeFontId={activeFontId}

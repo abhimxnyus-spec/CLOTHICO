@@ -128,7 +128,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
   const current = slides[safeIndex];
 
   return (
-    <section className="relative isolate w-full overflow-hidden bg-[#161513] text-[#EFE9DE] pt-28 pb-16 sm:pt-32 sm:pb-20">
+    <section className="relative isolate w-full overflow-hidden bg-[#161513] text-[#EFE9DE] pt-24 pb-12 sm:pt-32 sm:pb-20">
       {/* Editorial Hoodie Studio Backdrop + Subtle Grid */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <img

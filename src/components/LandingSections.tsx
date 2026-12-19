@@ -554,7 +554,7 @@ export const FloatingWhatsAppButton: React.FC = () => {
       target="_blank"
       rel="noreferrer"
       aria-label="Chat on WhatsApp"
-      className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 h-11 px-4 rounded-full bg-[#4CC38A] hover:bg-[#3eb07a] text-[#12110F] font-medium text-xs shadow-lg transition-transform hover:scale-[1.03] active:scale-[0.97]"
+      className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:right-5 z-40 inline-flex items-center justify-center gap-2 w-12 h-12 sm:w-auto sm:h-11 px-0 sm:px-4 rounded-full bg-[#4CC38A] hover:bg-[#3eb07a] text-[#12110F] font-medium text-xs shadow-lg transition-transform hover:scale-[1.03] active:scale-[0.97]"
     >
       <MessageCircle className="w-4 h-4" strokeWidth={2} />
       <span className="hidden sm:inline">WhatsApp help</span>
