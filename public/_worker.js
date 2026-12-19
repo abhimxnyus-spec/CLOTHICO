@@ -1493,6 +1493,72 @@ export default {
       return json({ error: 'Server error' }, 500);
     }
 
+    // Edge SSR Open Graph / Meta / Canonical injection for /product/:id crawlers (WhatsApp, Instagram, Googlebot)
+    if (request.method === 'GET' && pathname.startsWith('/product/')) {
+      const prodId = decodeURIComponent(pathname.replace('/product/', '').trim());
+      if (prodId && env.DB && typeof HTMLRewriter !== 'undefined') {
+        try {
+          const row = await env.DB.prepare(
+            'SELECT data_json FROM products_catalog WHERE id = ?1 LIMIT 1'
+          )
+            .bind(prodId)
+            .first();
+          const assetRes = await env.ASSETS.fetch(request);
+          if (row?.data_json && assetRes.headers.get('content-type')?.includes('text/html')) {
+            const p = JSON.parse(row.data_json);
+            const title = `${p.name} — ₹${p.price} | CLOTHICO`;
+            const desc = `${p.name} (${p.gsm || ''} ${p.fabric || ''}) — ${p.description || ''}`
+              .trim()
+              .slice(0, 160);
+            const pageUrl = `https://clothico.store/product/${p.id}`;
+            const rawImg = p.image || (Array.isArray(p.images) ? p.images[0] : '') || '/images/hero-streetwear.jpg';
+            const imgUrl = rawImg.startsWith('http') ? rawImg : `https://clothico.store${rawImg}`;
+
+            return new HTMLRewriter()
+              .on('title', {
+                element(el) {
+                  el.setInnerContent(title);
+                },
+              })
+              .on('meta[name="description"]', {
+                element(el) {
+                  el.setAttribute('content', desc);
+                },
+              })
+              .on('link[rel="canonical"]', {
+                element(el) {
+                  el.setAttribute('href', pageUrl);
+                },
+              })
+              .on('meta[property="og:title"], meta[name="twitter:title"]', {
+                element(el) {
+                  el.setAttribute('content', title);
+                },
+              })
+              .on('meta[property="og:description"], meta[name="twitter:description"]', {
+                element(el) {
+                  el.setAttribute('content', desc);
+                },
+              })
+              .on('meta[property="og:url"]', {
+                element(el) {
+                  el.setAttribute('content', pageUrl);
+                },
+              })
+              .on('meta[property="og:image"], meta[name="twitter:image"]', {
+                element(el) {
+                  el.setAttribute('content', imgUrl);
+                },
+              })
+              .transform(assetRes);
+          }
+          return assetRes;
+        } catch {
+          // Fall through to standard asset fetch on error
+        }
+      }
+    }
+
     return env.ASSETS.fetch(request);
   },
 };

@@ -148,7 +148,54 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 ? 'https://schema.org/OutOfStock'
                 : 'https://schema.org/InStock',
               itemCondition: 'https://schema.org/NewCondition',
+              shippingDetails: {
+                '@type': 'OfferShippingDetails',
+                shippingRate: {
+                  '@type': 'MonetaryAmount',
+                  value: product.price >= 1999 ? 0 : 79,
+                  currency: 'INR',
+                },
+                shippingDestination: {
+                  '@type': 'DefinedRegion',
+                  addressCountry: 'IN',
+                },
+                deliveryTime: {
+                  '@type': 'ShippingDeliveryTime',
+                  handlingTime: {
+                    '@type': 'QuantitativeValue',
+                    minValue: 1,
+                    maxValue: 2,
+                    unitCode: 'DAY',
+                  },
+                  transitTime: {
+                    '@type': 'QuantitativeValue',
+                    minValue: 2,
+                    maxValue: 7,
+                    unitCode: 'DAY',
+                  },
+                },
+              },
+              hasMerchantReturnPolicy: {
+                '@type': 'MerchantReturnPolicy',
+                applicableCountry: 'IN',
+                returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                merchantReturnDays: 7,
+                returnMethod: 'https://schema.org/ReturnByMail',
+                returnFees: 'https://schema.org/FreeReturn',
+              },
             },
+            ...(reviews.length > 0
+              ? {
+                  aggregateRating: {
+                    '@type': 'AggregateRating',
+                    ratingValue: (
+                      reviews.reduce((sum, r) => sum + Number(r.rating || 5), 0) /
+                      reviews.length
+                    ).toFixed(1),
+                    reviewCount: reviews.length,
+                  },
+                }
+              : {}),
           },
           {
             '@type': 'BreadcrumbList',
@@ -177,7 +224,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       if (metaDescEl) metaDescEl.setAttribute('content', prevDesc);
       document.getElementById(schemaId)?.remove();
     };
-  }, [productId, product]);
+  }, [productId, product, reviews]);
 
   useEffect(() => {
     if (!productId) return;
