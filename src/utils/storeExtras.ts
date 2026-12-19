@@ -20,7 +20,7 @@ function buildDefaultStockMap(): StockMap {
   for (const p of PRODUCTS) {
     map[p.id] = {};
     for (const s of p.sizes) {
-      map[p.id][s] = DEFAULT_SIZE_QTY[s] ?? 8;
+      map[p.id][s] = p.outOfStock ? 0 : DEFAULT_SIZE_QTY[s] ?? 8;
     }
   }
   // Seed one low-stock size so scarcity badge is visible out-of-the-box

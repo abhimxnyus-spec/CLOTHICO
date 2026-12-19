@@ -344,6 +344,72 @@ export const PRODUCTS: Product[] = [
     description:
       'Structured everyday female tote bag crafted from 380 GSM cotton canvas with reinforced shoulder straps and custom monogram, portrait, or streetwear print.',
   },
+  {
+    id: 'clothico-archive-01-hoodie',
+    name: 'CLOTHICO 01 Archive Hoodie (Black)',
+    subtitle: 'Streetwear Archive 01 · Front & Back Print',
+    category: 'hoodies',
+    garmentType: 'hoodie',
+    price: 1199,
+    gsm: '450 GSM',
+    fabric: '100% Heavyweight German Cotton Fleece',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    colors: ['obsidian'],
+    defaultTheme: 'crest',
+    badge: 'Out of Stock',
+    image: '/images/hoodie-archive-01-black-front.jpg',
+    images: [
+      '/images/hoodie-archive-01-black-front.jpg',
+      '/images/hoodie-archive-01-black-back.jpg',
+    ],
+    description:
+      'Heavyweight 450 GSM Obsidian Black drop-shoulder hoodie from the CLOTHICO 01 Streetwear Archive. Features chest wordmark & pocket mandala emblem on the front, and arched CLOTHICO 01 Streetwear Archive graphic on the back.',
+    outOfStock: true,
+  },
+  {
+    id: 'push-your-limits-blue-hoodie',
+    name: 'Push Your Limits Hoodie (Royal Blue)',
+    subtitle: 'Athletic Dept. / 01 · Front & Back Print',
+    category: 'hoodies',
+    garmentType: 'hoodie',
+    price: 1199,
+    gsm: '450 GSM',
+    fabric: '100% Heavyweight German Cotton Fleece',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    colors: ['royal-blue'],
+    defaultTheme: 'vintage',
+    badge: 'Out of Stock',
+    image: '/images/hoodie-push-limits-blue-front.jpg',
+    images: [
+      '/images/hoodie-push-limits-blue-front.jpg',
+      '/images/hoodie-push-limits-blue-back.jpg',
+    ],
+    description:
+      'Royal Blue 450 GSM heavyweight hoodie with arched collegiate "PUSH YOUR LIMITS" front print and twin-horses Athletic Dept. / 01 Rage & Limits back artwork.',
+    outOfStock: true,
+  },
+  {
+    id: 'edition-03-charcoal-hoodie',
+    name: 'Edition 03 Lab Hoodie (Charcoal)',
+    subtitle: 'The Streetwear Lab · Acid Wash Charcoal',
+    category: 'hoodies',
+    garmentType: 'hoodie',
+    price: 1249,
+    gsm: '450 GSM',
+    fabric: '100% Heavyweight Acid-Wash Cotton Fleece',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    colors: ['acid-slate', 'dark-grey'],
+    defaultTheme: 'custom',
+    badge: 'Out of Stock',
+    image: '/images/hoodie-edition-03-charcoal-front.jpg',
+    images: [
+      '/images/hoodie-edition-03-charcoal-front.jpg',
+      '/images/hoodie-edition-03-charcoal-back.jpg',
+    ],
+    description:
+      'Washed charcoal 450 GSM boxy hoodie from Edition 03 — The Streetwear Lab. Minimal orange geometric emblem on the front paired with bold technical wireframe, barcode, and Edition 03 typography on the back.',
+    outOfStock: true,
+  },
 ];
 
 export const BRAND_INFO = {
@@ -380,7 +446,10 @@ export function getStoredProducts(includeHidden = false): Product[] {
               p.id === 'custom-female-tote' ||
               p.id === 'waffle-tees-drop-700' ||
               p.id === 'couple-somebodys-problem-tee' ||
-              p.id === 'la-32-quarter-zip-cream') &&
+              p.id === 'la-32-quarter-zip-cream' ||
+              p.id === 'clothico-archive-01-hoodie' ||
+              p.id === 'push-your-limits-blue-hoodie' ||
+              p.id === 'edition-03-charcoal-hoodie') &&
             !existingIds.has(p.id)
         );
         list = newSeeded.length > 0 ? [...newSeeded, ...cleaned] : cleaned;
