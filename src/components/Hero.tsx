@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
-import { ArrowRight, PenTool, MapPin, Layers, Tag, Truck, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Sparkles, X } from 'lucide-react';
 import { type AppRoute } from '../App';
 import { InstagramIcon } from './ClothicoLogo';
 import {
@@ -158,12 +158,12 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
               variants={contentItem}
               className="flex flex-wrap items-center gap-2 mb-6"
             >
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#EFE9DE]/14 bg-[#12110F]/85 backdrop-blur-sm px-3.5 py-1.5 font-[family-name:var(--font-mono)] text-[11px] tracking-wide text-[#EFE9DE]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C]" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#F7F4EB]/14 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-medium tracking-[0.08em] text-[#D9D2C5]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1A]" />
                 <span>RANIBAGH, JAMMU</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FF4D1C]/30 bg-[#FF4D1C]/10 px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px] text-[#FF4D1C]">
-                <MapPin className="w-3 h-3" strokeWidth={1.75} />
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#FF4D1A]/28 bg-[rgba(140,45,35,0.25)] px-3.5 py-1.5 text-[11px] font-medium tracking-[0.08em] text-[#E8A89A]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1A]" />
                 <span>SAME-DAY PICKUP</span>
               </span>
             </motion.div>
@@ -171,104 +171,88 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             {/* Editorial Display Headline */}
             <motion.h1
               variants={contentItem}
-              className="font-[family-name:var(--font-display)] text-[clamp(2.85rem,5.2vw,4.75rem)] leading-[1.01] font-semibold tracking-[-0.03em] text-[#EFE9DE]"
+              className="font-[family-name:var(--font-display)] text-[clamp(2.5rem,5vw,4.1rem)] leading-[1.08] font-bold tracking-[-0.02em] text-[#F7F4EB]"
             >
               Wear the change.
-              <span className="block mt-1.5 text-[#AAA398] font-medium">
-                Built in{' '}
-                <span className="text-[#FF4D1C] italic font-semibold">
-                  Jammu.
-                </span>
+              <span className="block mt-1 text-[#D9A441]">
+                Built in Jammu.
               </span>
             </motion.h1>
 
             {/* Concise Subcopy */}
             <motion.p
               variants={contentItem}
-              className="mt-5 max-w-lg text-base sm:text-[17px] leading-relaxed text-[#C7C0B5]"
+              className="mt-5 max-w-[500px] text-base leading-[1.6] text-[#F7F4EB]/82"
             >
               400–450 GSM German cotton hoodies, double zippers, boxy acid-wash blanks &amp; custom Dogra / Mahakal prints made to order.
             </motion.p>
 
-            {/* Action Buttons */}
+            {/* Hoodie Feature Card */}
             <motion.div
               variants={contentItem}
-              className="mt-8 flex flex-wrap items-center gap-3"
+              className="mt-8 max-w-[600px] rounded-2xl border border-[rgba(196,110,74,0.35)] bg-[rgba(28,21,18,0.72)] backdrop-blur-md p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5"
             >
-              <motion.a
+              <a
                 href="/drops"
                 onClick={(e) => {
                   e.preventDefault();
                   onNavigate('/drops');
                 }}
-                whileTap={{ scale: 0.97 }}
-                className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-[#FF4D1C] hover:bg-[#e54317] px-6 text-sm font-semibold text-[#12110F] shadow-[0_8px_28px_rgba(255,77,28,0.28)] transition-all duration-150 cursor-pointer"
+                className="w-full sm:w-[132px] h-[190px] sm:h-[148px] shrink-0 rounded-xl overflow-hidden bg-[#231A16] border border-[#F7F4EB]/8 block cursor-pointer"
               >
-                <span>Explore collection</span>
-                <ArrowRight
-                  className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                  strokeWidth={2}
+                <img
+                  src="/images/hoodie-dogra.jpg"
+                  alt="450 GSM Dogra hoodie"
+                  className="w-full h-full object-cover"
                 />
-              </motion.a>
+              </a>
 
-              <motion.a
-                href="/studio"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate('/studio');
-                }}
-                whileTap={{ scale: 0.97 }}
-                className="inline-flex h-12 items-center gap-2 rounded-full border border-[#EFE9DE]/16 bg-[#12110F]/80 backdrop-blur-sm hover:bg-[#1C1A18] hover:border-[#EFE9DE]/30 px-6 text-sm font-medium text-[#EFE9DE] transition-colors duration-150 cursor-pointer"
-              >
-                <PenTool className="w-4 h-4 text-[#FF4D1C]" strokeWidth={1.75} />
-                <span>Custom studio</span>
-              </motion.a>
-            </motion.div>
+              <div className="flex-1 min-w-0">
+                <h2 className="font-[family-name:var(--font-sans)] text-[19px] font-semibold text-[#F7F4EB]">
+                  450 GSM Dogra hoodie
+                </h2>
+                <p className="text-[13px] leading-[1.45] text-[#F7F4EB]/68 mt-1.5 mb-4">
+                  Boxy acid-wash blanks &bull; Custom Dogra / Mahakal prints &bull; Heavyweight 450 GSM
+                </p>
 
-            {/* Unified Glassmorphic Spec Strip */}
-            <motion.div
-              variants={contentItem}
-              className="mt-9 max-w-xl rounded-2xl border border-[#EFE9DE]/12 bg-[#12110F]/80 backdrop-blur-md grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#EFE9DE]/10 overflow-hidden"
-            >
-              <div className="p-4 flex items-center gap-3 hover:bg-[#EFE9DE]/[0.03] transition-colors">
-                <div className="w-8 h-8 rounded-lg bg-[#FF4D1C]/12 border border-[#FF4D1C]/25 flex items-center justify-center text-[#FF4D1C] shrink-0">
-                  <Layers className="w-4 h-4" strokeWidth={1.75} />
+                <div className="flex flex-wrap items-center gap-2.5 mb-3.5">
+                  <motion.a
+                    href="/drops"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate('/drops');
+                    }}
+                    whileTap={{ scale: 0.97 }}
+                    className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-full bg-[#FF4D1A] hover:opacity-92 text-[#1A120E] border border-[#FF4D1A] text-[13px] font-semibold transition hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <span>Explore collection</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.2} />
+                  </motion.a>
+
+                  <motion.a
+                    href="/studio"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate('/studio');
+                    }}
+                    whileTap={{ scale: 0.97 }}
+                    className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-full bg-transparent hover:bg-[#F7F4EB]/8 text-[#F7F4EB] border border-[#F7F4EB]/22 text-[13px] font-semibold transition hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <span>Custom studio</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                  </motion.a>
                 </div>
-                <div>
-                  <div className="font-[family-name:var(--font-sans)] text-[10px] font-medium uppercase tracking-[0.1em] text-[#8A847A]">
-                    German Cotton
-                  </div>
-                  <div className="font-[family-name:var(--font-sans)] text-[15px] font-semibold tracking-tight text-[#EFE9DE] mt-0.5">
+
+                <div className="flex flex-wrap gap-2">
+                  <span className="text-[10.5px] font-medium tracking-[0.05em] text-[#D8C7B4] px-2.5 py-1 rounded-full bg-[rgba(140,45,35,0.2)] border border-[rgba(196,110,74,0.28)]">
                     400–450 GSM
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 flex items-center gap-3 hover:bg-[#EFE9DE]/[0.03] transition-colors">
-                <div className="w-8 h-8 rounded-lg bg-[#FF4D1C]/12 border border-[#FF4D1C]/25 flex items-center justify-center text-[#FF4D1C] shrink-0">
-                  <Tag className="w-4 h-4" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <div className="font-[family-name:var(--font-sans)] text-[10px] font-medium uppercase tracking-[0.1em] text-[#8A847A]">
-                    Drops From
-                  </div>
-                  <div className="font-[family-name:var(--font-sans)] text-[15px] font-semibold tracking-tight text-[#EFE9DE] mt-0.5">
-                    ₹599 – ₹1,200
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 flex items-center gap-3 hover:bg-[#EFE9DE]/[0.03] transition-colors">
-                <div className="w-8 h-8 rounded-lg bg-[#FF4D1C]/12 border border-[#FF4D1C]/25 flex items-center justify-center text-[#FF4D1C] shrink-0">
-                  <Truck className="w-4 h-4" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <div className="font-[family-name:var(--font-sans)] text-[10px] font-medium uppercase tracking-[0.1em] text-[#8A847A]">
-                    Fast Dispatch
-                  </div>
-                  <div className="font-[family-name:var(--font-sans)] text-[15px] font-semibold tracking-tight text-[#EFE9DE] mt-0.5">
-                    3–5 Days
-                  </div>
+                  </span>
+                  <span className="text-[10.5px] font-medium tracking-[0.05em] text-[#D8C7B4] px-2.5 py-1 rounded-full bg-[rgba(140,45,35,0.2)] border border-[rgba(196,110,74,0.28)]">
+                    FROM ₹599
+                  </span>
+                  <span className="text-[10.5px] font-medium tracking-[0.05em] text-[#D8C7B4] px-2.5 py-1 rounded-full bg-[rgba(140,45,35,0.2)] border border-[rgba(196,110,74,0.28)]">
+                    3–5 DAYS DISPATCH
+                  </span>
                 </div>
               </div>
             </motion.div>
