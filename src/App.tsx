@@ -389,8 +389,9 @@ export function App() {
     fetch('/api/products', { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { products?: Product[] } | null) => {
-        if (data?.products && data.products.length > 0) {
+        if (data && Array.isArray(data.products) && data.products.length > 0) {
           localStorage.setItem('clothico_products_v1', JSON.stringify(data.products));
+          localStorage.setItem('clothico_products_synced_v1', '1');
           setLiveProducts(data.products.filter((p) => !p.hidden));
           window.dispatchEvent(new Event('clothico-products-updated'));
         }
@@ -400,8 +401,9 @@ export function App() {
     fetch('/api/features', { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { submissions?: unknown[] } | null) => {
-        if (data?.submissions && data.submissions.length > 0) {
+        if (data && Array.isArray(data.submissions)) {
           localStorage.setItem('clothico_featured_v1', JSON.stringify(data.submissions));
+          localStorage.setItem('clothico_featured_synced_v1', '1');
           window.dispatchEvent(new Event('clothico-features-updated'));
         }
       })

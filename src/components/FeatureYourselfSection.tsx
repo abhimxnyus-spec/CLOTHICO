@@ -213,11 +213,16 @@ export function saveFeaturedSubmissions(next: FeatureSubmission[], deletedId?: s
 
 function normalizeSubmissions(list: FeatureSubmission[]): FeatureSubmission[] {
   const deletedIds = getDeletedFeaturedIds();
+  const serverSynced = localStorage.getItem('clothico_featured_synced_v1') === '1';
   const withoutOldSeed = list
     .filter((item) => item && item.id !== 'seed-1' && !deletedIds.has(item.id))
     .map((item) =>
       item.id === 'seed-abhimanyu' ? { ...item, handle: '@repsbeforememes' } : item
     );
+  // Once we have received the authoritative list from Cloudflare D1, NEVER re-add deleted defaults!
+  if (serverSynced) {
+    return withoutOldSeed;
+  }
   const existingIds = new Set(withoutOldSeed.map((i) => i.id));
   const missingDefaults = DEFAULT_SUBMISSIONS.filter(
     (d) => !existingIds.has(d.id) && !deletedIds.has(d.id)

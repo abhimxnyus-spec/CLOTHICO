@@ -450,7 +450,10 @@ export function markProductDeleted(id: string): void {
 
 export function getStoredProducts(includeHidden = false): Product[] {
   const deletedIds = getDeletedProductIds();
-  let list: Product[] = PRODUCTS.filter((p) => !deletedIds.has(p.id));
+  const serverSynced =
+    typeof localStorage !== 'undefined' &&
+    localStorage.getItem('clothico_products_synced_v1') === '1';
+  let list: Product[] = serverSynced ? [] : PRODUCTS.filter((p) => !deletedIds.has(p.id));
   try {
     const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY);
     if (raw) {
@@ -464,25 +467,29 @@ export function getStoredProducts(includeHidden = false): Product[] {
         const cleaned = parsed.filter(
           (p: Product) => !deprecatedIds.has(p.id) && !deletedIds.has(p.id)
         );
-        const existingIds = new Set(cleaned.map((p: Product) => p.id));
-        const newSeeded = PRODUCTS.filter(
-          (p) =>
-            (p.id === 'jammu-heritage-mocha-450' ||
-              p.id === 'custom-female-tote' ||
-              p.id === 'waffle-tees-drop-700' ||
-              p.id === 'couple-somebodys-problem-tee' ||
-              p.id === 'la-32-quarter-zip-cream' ||
-              p.id === 'clothico-archive-01-hoodie' ||
-              p.id === 'push-your-limits-blue-hoodie' ||
-              p.id === 'edition-03-charcoal-hoodie') &&
-            !existingIds.has(p.id) &&
-            !deletedIds.has(p.id)
-        );
-        list = newSeeded.length > 0 ? [...newSeeded, ...cleaned] : cleaned;
+        if (serverSynced) {
+          list = cleaned;
+        } else {
+          const existingIds = new Set(cleaned.map((p: Product) => p.id));
+          const newSeeded = PRODUCTS.filter(
+            (p) =>
+              (p.id === 'jammu-heritage-mocha-450' ||
+                p.id === 'custom-female-tote' ||
+                p.id === 'waffle-tees-drop-700' ||
+                p.id === 'couple-somebodys-problem-tee' ||
+                p.id === 'la-32-quarter-zip-cream' ||
+                p.id === 'clothico-archive-01-hoodie' ||
+                p.id === 'push-your-limits-blue-hoodie' ||
+                p.id === 'edition-03-charcoal-hoodie') &&
+              !existingIds.has(p.id) &&
+              !deletedIds.has(p.id)
+          );
+          list = newSeeded.length > 0 ? [...newSeeded, ...cleaned] : cleaned;
+        }
       }
     }
   } catch {
-    list = PRODUCTS.filter((p) => !deletedIds.has(p.id));
+    list = serverSynced ? [] : PRODUCTS.filter((p) => !deletedIds.has(p.id));
   }
   return includeHidden ? list : list.filter((p) => !p.hidden);
 }
