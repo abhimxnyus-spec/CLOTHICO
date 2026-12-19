@@ -36,6 +36,7 @@ import {
 import { getHsnCode, getApparelGstRate } from '../utils/gst';
 import { apiFetch } from '../utils/api';
 import { ExpandableProfileCard } from './ExpandableProfileCard';
+import { ImageMagnifier } from './ImageMagnifier';
 
 interface ProductReviewItem {
   id: string;
@@ -244,10 +245,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
             <div className="w-full flex flex-col items-center gap-4">
               <div className="relative w-full h-[380px] flex items-center justify-center">
-                <img
+                <ImageMagnifier
                   src={galleryImages[activeImageIdx] || product.image || '/images/hoodie-essential.jpg'}
                   alt={product.name}
-                  className="w-full max-h-[380px] object-contain rounded-[10px]"
                 />
                 {galleryImages.length > 1 && (
                   <>
