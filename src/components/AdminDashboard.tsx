@@ -45,6 +45,7 @@ import {
 } from './FeatureYourselfSection';
 import { FileUpload, type FileItem } from './FileUpload';
 import { ClothicoLogo } from './ClothicoLogo';
+import { OtpInput } from './OtpInput';
 import {
   sanitizeText,
   isSafeImageSrc,
@@ -3245,15 +3246,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          placeholder="Enter 6-digit code"
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <OtpInput
+                          label=""
                           value={twoFaCode}
-                          onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          className="flex-1 h-9 px-3 text-xs font-[family-name:var(--font-mono)] tracking-widest bg-[#161513] border border-[#EFE9DE]/12 rounded-lg text-[#EFE9DE] outline-none"
+                          onChange={setTwoFaCode}
                         />
                         <button
                           type="button"

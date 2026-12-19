@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { OtpInput } from './OtpInput';
 import {
   X,
   User,
@@ -669,24 +670,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       )}
 
                       {requires2fa && (mode === 'login' || mode === 'forgot') && (
-                        <div className="space-y-1.5 rounded-xl border border-[#FF4D1C]/35 bg-[#FF4D1C]/10 p-3">
-                          <label htmlFor="auth2-totp" className="block text-xs font-medium text-[#EFE9DE]">
-                            2-Factor Authentication Code
-                          </label>
-                          <input
+                        <div className="space-y-2 rounded-xl border border-[#FF4D1C]/35 bg-[#FF4D1C]/10 p-3.5">
+                          <OtpInput
                             id="auth2-totp"
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]{6}"
-                            maxLength={6}
-                            placeholder="Enter 6-digit code"
+                            label="Enter 6 digit 2FA OTP"
                             value={totpCode}
-                            onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                            className="w-full h-10 rounded-lg bg-[#161513] border border-[#EFE9DE]/15 focus:border-[#FF4D1C] outline-none px-3 text-sm font-[family-name:var(--font-mono)] tracking-[0.25em] text-[#EFE9DE] placeholder:tracking-normal placeholder:text-[#8A847A]"
-                            required
+                            onChange={setTotpCode}
                             autoFocus
                           />
-                          <p className="text-[11px] text-[#AAA398]">
+                          <p className="text-[11px] text-[#AAA398] text-center">
                             Open Google Authenticator / Authy and enter the 6-digit code.
                           </p>
                         </div>
