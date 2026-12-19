@@ -29,6 +29,7 @@ import {
   toggleWishlistId,
 } from '../utils/storeExtras';
 import { calculateOrderGst } from '../utils/gst';
+import { InlineAction } from './InlineAction';
 
 interface StoredOrderRecord {
   orderId: string;
@@ -666,6 +667,21 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           {/* 2. MY ORDERS */}
           {activeTab === 'orders' && (
             <div className="space-y-4">
+              <InlineAction
+                label="Order History"
+                icon={<Package className="w-5 h-5" />}
+                actionText="Sync Orders"
+                successText="Up to date"
+                onAction={async () => {
+                  const res = await apiFetch('/my-orders');
+                  if (!res.ok) throw new Error('Sync failed');
+                  const data = (await res.json()) as { orders?: StoredOrderRecord[] };
+                  if (Array.isArray(data?.orders)) {
+                    setOrders(data.orders);
+                    showToast(`Synced ${data.orders.length} order(s)`);
+                  }
+                }}
+              />
               <div className="flex flex-wrap gap-2">
                 {['All', 'Pending', 'Printing', 'Dispatched', 'Delivered'].map((st) => (
                   <button
