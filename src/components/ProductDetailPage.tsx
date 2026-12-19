@@ -35,6 +35,7 @@ import {
 } from '../utils/storeExtras';
 import { getHsnCode, getApparelGstRate } from '../utils/gst';
 import { apiFetch } from '../utils/api';
+import { ExpandableProfileCard } from './ExpandableProfileCard';
 
 interface ProductReviewItem {
   id: string;
@@ -815,15 +816,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </div>
               </div>
             </div>
-            <div className="rounded-xl bg-[#161513] border border-[#EFE9DE]/8 p-4 text-xs text-[#AAA398]">
-              <p className="text-[#EFE9DE] font-semibold mb-1">Need help with sizing or bulk squad orders?</p>
-              <p>
-                Store: {BRAND_INFO.location} · Phone:{' '}
-                <a href={`tel:${BRAND_INFO.phone}`} className="text-[#FF4D1C] hover:underline">
-                  {BRAND_INFO.phone}
-                </a>
-              </p>
-            </div>
+            <ExpandableProfileCard />
           </div>
         </div>
 
