@@ -12,11 +12,16 @@ import {
   Bell,
   ChevronLeft,
   ChevronRight,
+  Star,
+  Ruler,
+  MessageCircle,
+  RotateCcw,
 } from 'lucide-react';
 import {
   getStoredProducts,
   getProductImages,
   CLOTHICO_COLORS,
+  BRAND_INFO,
   type Product,
   type ColorOption,
 } from '../data/products';
@@ -28,12 +33,34 @@ import {
   checkPincodeServiceability,
   type PincodeResult,
 } from '../utils/storeExtras';
+import { getHsnCode, getApparelGstRate } from '../utils/gst';
+import { apiFetch } from '../utils/api';
+
+interface ProductReviewItem {
+  id: string;
+  productId: string;
+  authorName: string;
+  rating: number;
+  title?: string;
+  comment: string;
+  verifiedBuyer?: boolean;
+  createdAt: number;
+}
+
+const SIZE_CHART_ROWS = [
+  { size: 'S', chest: '38"', length: '26.5"', shoulder: '18.5"' },
+  { size: 'M', chest: '40"', length: '27.5"', shoulder: '19.5"' },
+  { size: 'L', chest: '42"', length: '28.5"', shoulder: '20.5"' },
+  { size: 'XL', chest: '44"', length: '29.5"', shoulder: '21.5"' },
+  { size: 'XXL', chest: '46"', length: '30.5"', shoulder: '22.5"' },
+];
 
 interface ProductDetailPageProps {
   productId: string;
   onBack: () => void;
   onAddToCart: (product: Product, size: string, color: ColorOption) => void;
   onCustomizeProduct: (product: Product, color: ColorOption) => void;
+  onOpenProduct?: (productId: string) => void;
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
@@ -41,6 +68,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onBack,
   onAddToCart,
   onCustomizeProduct,
+  onOpenProduct,
 }) => {
   const [products, setProducts] = useState<Product[]>(() => getStoredProducts());
   useEffect(() => {
@@ -48,12 +76,46 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     window.addEventListener('clothico-products-updated', sync);
     return () => window.removeEventListener('clothico-products-updated', sync);
   }, []);
-  const product = products.find((p) => p.id === productId) ?? products[0];
+  const product = products.find((p) => p.id === productId);
   const galleryImages = getProductImages(product);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [showSizeGuide, setShowSizeGuide] = useState(false);
+
+  // Reviews state (synced with /api/reviews)
+  const [reviews, setReviews] = useState<ProductReviewItem[]>([]);
+  const [revName, setRevName] = useState('');
+  const [revEmail, setRevEmail] = useState('');
+  const [revRating, setRevRating] = useState(5);
+  const [revTitle, setRevTitle] = useState('');
+  const [revComment, setRevComment] = useState('');
+  const [revSubmitting, setRevSubmitting] = useState(false);
+  const [revFeedback, setRevFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     setActiveImageIdx(0);
+    setRevFeedback(null);
+    if (product?.name) {
+      document.title = `${product.name} — CLOTHICO`;
+    }
+    return () => {
+      document.title = 'CLOTHICO — Wear The Change | Custom Streetwear Jammu';
+    };
+  }, [productId, product?.name]);
+
+  useEffect(() => {
+    if (!productId) return;
+    let active = true;
+    apiFetch(`/reviews?productId=${encodeURIComponent(productId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { reviews?: ProductReviewItem[] } | null) => {
+        if (active && Array.isArray(data?.reviews)) {
+          setReviews(data.reviews);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [productId]);
 
   const availableColors = product
@@ -447,8 +509,334 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 <span>Customise</span>
               </button>
             </div>
+
+            {/* WhatsApp inquiry + inline size guide toggle */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <a
+                href={`https://wa.me/${BRAND_INFO.whatsappNumber}?text=${encodeURIComponent(
+                  `Hi CLOTHICO! I want to order/ask about:\n${product.name}\nSize: ${selectedSize}\nColor: ${selectedColor.name}\nLink: ${window.location.origin}/product/${product.id}`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#4CC38A]/12 border border-[#4CC38A]/30 text-[#4CC38A] hover:bg-[#4CC38A]/20 text-xs font-medium transition-colors"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Ask / Order on WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowSizeGuide((v) => !v)}
+                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-[#EFE9DE]/12 bg-[#1C1A18] hover:bg-[#262421] text-xs text-[#EFE9DE] transition-colors cursor-pointer"
+              >
+                <Ruler className="w-3.5 h-3.5 text-[#FF4D1C]" />
+                <span>{showSizeGuide ? 'Hide Size Chart' : 'Size Chart (inches)'}</span>
+              </button>
+            </div>
+
+            {showSizeGuide && (
+              <div className="rounded-xl bg-[#1C1A18] border border-[#EFE9DE]/10 overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-[#12110F] text-[#8A847A]">
+                    <tr>
+                      <th className="text-left px-3 py-2 font-medium">Size</th>
+                      <th className="text-center px-2 py-2 font-medium">Chest</th>
+                      <th className="text-center px-2 py-2 font-medium">Length</th>
+                      <th className="text-center px-2 py-2 font-medium">Shoulder</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFE9DE]/8">
+                    {SIZE_CHART_ROWS.filter((r) => product.sizes.includes(r.size)).map((r) => (
+                      <tr
+                        key={r.size}
+                        className={selectedSize === r.size ? 'bg-[#FF4D1C]/10 text-[#EFE9DE]' : 'text-[#AAA398]'}
+                      >
+                        <td className="px-3 py-2 font-semibold">{r.size}</td>
+                        <td className="px-2 py-2 text-center tabular-nums">{r.chest}</td>
+                        <td className="px-2 py-2 text-center tabular-nums">{r.length}</td>
+                        <td className="px-2 py-2 text-center tabular-nums">{r.shoulder}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
+
+        {/* Full Product Specifications */}
+        <div className="mt-14 pt-10 border-t border-[#EFE9DE]/8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-6 rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/8 p-5 sm:p-6">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[#EFE9DE] mb-4">
+              Product Specifications
+            </h2>
+            <dl className="divide-y divide-[#EFE9DE]/8 text-xs">
+              {[
+                ['Category', product.category.replace('-', ' ').toUpperCase()],
+                ['Garment Type', product.garmentType.replace('-', ' ')],
+                ['Fabric Weight', product.gsm],
+                ['Material', product.fabric],
+                ['Available Sizes', product.sizes.join(', ')],
+                ['Available Colors', availableColors.map((c) => c.name).join(', ')],
+                ['HSN / GST Slab', `${getHsnCode(product.garmentType)} · ${getApparelGstRate(product.price)}% GST (inclusive)`],
+                ['Print / Custom', 'DTF / Screen Print · Front, Back, or Both'],
+                ['Dispatch Time', '24–48 hrs (blanks) · 3–5 days (custom)'],
+                ['Wash Care', 'Cold machine wash inside-out · Dry in shade'],
+              ].map(([k, v]) => (
+                <div key={k} className="py-2.5 flex items-start justify-between gap-4">
+                  <dt className="text-[#8A847A] shrink-0">{k}</dt>
+                  <dd className="text-[#EFE9DE] text-right font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="lg:col-span-6 rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/8 p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <div className="space-y-4">
+              <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[#EFE9DE]">
+                Delivery, Returns &amp; Support
+              </h2>
+              <div className="space-y-3 text-xs text-[#AAA398] leading-relaxed">
+                <div className="flex items-start gap-3">
+                  <Truck className="w-4 h-4 text-[#FF4D1C] shrink-0 mt-0.5" />
+                  <p>
+                    <strong className="text-[#EFE9DE]">Jammu Express:</strong> Same-day pickup at our
+                    Ranibagh studio or 1–2 day local delivery. Pan-India shipping in 4–7 business days.
+                    Free shipping on orders ₹1,999+.
+                  </p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <RotateCcw className="w-4 h-4 text-[#FF4D1C] shrink-0 mt-0.5" />
+                  <p>
+                    <strong className="text-[#EFE9DE]">Easy Exchanges:</strong> 7-day size exchange on
+                    unused standard drops with tags intact. Custom-printed pieces are made to order.
+                  </p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <ShieldCheck className="w-4 h-4 text-[#FF4D1C] shrink-0 mt-0.5" />
+                  <p>
+                    <strong className="text-[#EFE9DE]">Quality Guarantee:</strong> Heavyweight pre-shrunk
+                    fabric with crisp crack-resistant prints inspected before dispatch.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#161513] border border-[#EFE9DE]/8 p-4 text-xs text-[#AAA398]">
+              <p className="text-[#EFE9DE] font-semibold mb-1">Need help with sizing or bulk squad orders?</p>
+              <p>
+                Store: {BRAND_INFO.location} · Phone:{' '}
+                <a href={`tel:${BRAND_INFO.phone}`} className="text-[#FF4D1C] hover:underline">
+                  {BRAND_INFO.phone}
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Customer Reviews */}
+        <div className="mt-14 pt-10 border-t border-[#EFE9DE]/8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-[#EFE9DE]">
+                Customer Reviews
+              </h2>
+              <p className="text-xs text-[#8A847A] mt-0.5">
+                {reviews.length > 0
+                  ? `${reviews.length} approved review${reviews.length > 1 ? 's' : ''}`
+                  : 'Be the first to review this drop'}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 space-y-3">
+              {reviews.length === 0 ? (
+                <div className="rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/8 p-6 text-xs text-[#8A847A]">
+                  No published reviews for {product.name} yet. Bought it? Share your fit check on the right!
+                </div>
+              ) : (
+                reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/8 p-5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-[#EFE9DE]">{rev.authorName}</span>
+                        {rev.verifiedBuyer && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#4CC38A]/15 border border-[#4CC38A]/30 text-[10px] text-[#4CC38A]">
+                            Verified buyer
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-0.5 text-[#FF4D1C]">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className="w-3.5 h-3.5"
+                            fill={i < rev.rating ? 'currentColor' : 'none'}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    {rev.title && <p className="text-xs font-semibold text-[#EFE9DE]">{rev.title}</p>}
+                    <p className="text-xs text-[#AAA398] leading-relaxed">{rev.comment}</p>
+                    <p className="text-[10px] text-[#8A847A]">
+                      {new Date(rev.createdAt).toLocaleDateString('en-IN')}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setRevSubmitting(true);
+                setRevFeedback(null);
+                try {
+                  const res = await apiFetch('/reviews', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      productId: product.id,
+                      authorName: revName.trim(),
+                      authorEmail: revEmail.trim() || undefined,
+                      rating: revRating,
+                      title: revTitle.trim(),
+                      comment: revComment.trim(),
+                    }),
+                  });
+                  if (res.ok) {
+                    setRevName('');
+                    setRevEmail('');
+                    setRevRating(5);
+                    setRevTitle('');
+                    setRevComment('');
+                    setRevFeedback({
+                      ok: true,
+                      text: 'Thanks! Your review has been submitted for approval.',
+                    });
+                  } else {
+                    const err = (await res.json().catch(() => null)) as { error?: string } | null;
+                    setRevFeedback({ ok: false, text: err?.error || 'Could not submit review.' });
+                  }
+                } catch {
+                  setRevFeedback({ ok: false, text: 'Network error. Please try again.' });
+                } finally {
+                  setRevSubmitting(false);
+                }
+              }}
+              className="lg:col-span-5 rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/8 p-5 space-y-3 self-start"
+            >
+              <h3 className="text-sm font-semibold text-[#EFE9DE]">Write a review</h3>
+              <div className="flex items-center gap-1">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setRevRating(star)}
+                    aria-label={`Rate ${star} stars`}
+                    className="p-1 text-[#FF4D1C] cursor-pointer"
+                  >
+                    <Star className="w-5 h-5" fill={star <= revRating ? 'currentColor' : 'none'} />
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                required
+                value={revName}
+                onChange={(e) => setRevName(e.target.value)}
+                placeholder="Your name"
+                className="w-full h-10 px-3 rounded-lg bg-[#161513] border border-[#EFE9DE]/10 text-xs text-[#EFE9DE] focus:outline-none focus:border-[#FF4D1C]"
+              />
+              <input
+                type="email"
+                value={revEmail}
+                onChange={(e) => setRevEmail(e.target.value)}
+                placeholder="Email (optional, for verified badge)"
+                className="w-full h-10 px-3 rounded-lg bg-[#161513] border border-[#EFE9DE]/10 text-xs text-[#EFE9DE] focus:outline-none focus:border-[#FF4D1C]"
+              />
+              <input
+                type="text"
+                value={revTitle}
+                onChange={(e) => setRevTitle(e.target.value)}
+                placeholder="Short title (optional)"
+                className="w-full h-10 px-3 rounded-lg bg-[#161513] border border-[#EFE9DE]/10 text-xs text-[#EFE9DE] focus:outline-none focus:border-[#FF4D1C]"
+              />
+              <textarea
+                required
+                rows={3}
+                value={revComment}
+                onChange={(e) => setRevComment(e.target.value)}
+                placeholder="How is the fit, fabric & print?"
+                className="w-full p-3 rounded-lg bg-[#161513] border border-[#EFE9DE]/10 text-xs text-[#EFE9DE] focus:outline-none focus:border-[#FF4D1C]"
+              />
+              {revFeedback && (
+                <p className={`text-xs ${revFeedback.ok ? 'text-[#4CC38A]' : 'text-rose-400'}`}>
+                  {revFeedback.text}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={revSubmitting}
+                className="w-full h-10 rounded-lg bg-[#FF4D1C] hover:bg-[#e54317] disabled:opacity-60 text-[#12110F] text-xs font-semibold cursor-pointer"
+              >
+                {revSubmitting ? 'Submitting...' : 'Submit Review'}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* Related Products */}
+        {(() => {
+          const related = products
+            .filter((p) => p.id !== product.id && !p.hidden)
+            .sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category))
+            .slice(0, 4);
+          if (related.length === 0) return null;
+          return (
+            <div className="mt-14 pt-10 border-t border-[#EFE9DE]/8">
+              <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-[#EFE9DE] mb-6">
+                You may also like
+              </h2>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {related.map((rp) => (
+                  <button
+                    key={rp.id}
+                    type="button"
+                    onClick={() => {
+                      if (onOpenProduct) {
+                        onOpenProduct(rp.id);
+                      } else {
+                        window.history.pushState({}, '', `/product/${rp.id}`);
+                        window.dispatchEvent(new PopStateEvent('popstate'));
+                      }
+                    }}
+                    className="group text-left rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/8 hover:border-[#FF4D1C]/40 overflow-hidden transition-colors cursor-pointer"
+                  >
+                    <div className="relative aspect-[4/5] bg-[#12110F] overflow-hidden">
+                      <img
+                        src={rp.image || '/images/hoodie-essential.jpg'}
+                        alt={rp.name}
+                        loading="lazy"
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                      />
+                    </div>
+                    <div className="p-3.5">
+                      <p className="text-xs font-semibold text-[#EFE9DE] line-clamp-1">{rp.name}</p>
+                      <div className="flex items-center justify-between gap-2 mt-1">
+                        <span className="text-[11px] text-[#8A847A]">{rp.gsm}</span>
+                        <span className="text-xs font-semibold text-[#FF4D1C] tabular-nums">
+                          {rp.price > 0 ? `₹${rp.price.toLocaleString('en-IN')}` : 'TBA'}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </section>
   );

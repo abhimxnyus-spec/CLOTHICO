@@ -63,7 +63,6 @@ const CustomerDashboard = lazy(() =>
 );
 import {
   getStoredProducts,
-  CLOTHICO_COLORS,
   type Product,
   type ColorOption,
   type CartItem,
@@ -440,11 +439,7 @@ export function App() {
   const handleRadialSelect = (item: RadialCarouselItem) => {
     const matched = liveProducts.find((p) => p.id === item.id);
     if (matched) {
-      const col =
-        CLOTHICO_COLORS.find((c) => c.id === matched.colors[0]) ??
-        CLOTHICO_COLORS[0];
-      setQuickViewProduct(matched);
-      setQuickViewColor(col);
+      navigate(`/product/${matched.id}`);
     }
   };
 
@@ -542,9 +537,8 @@ export function App() {
               <BestsellersStrip
                 onNavigate={navigate}
                 onAddToCart={handleAddToCart}
-                onQuickView={(prod, col) => {
-                  setQuickViewProduct(prod);
-                  setQuickViewColor(col);
+                onQuickView={(prod) => {
+                  navigate(`/product/${prod.id}`);
                 }}
               />
               <section className="py-16 sm:py-20 bg-[#12110F] border-t border-[#EFE9DE]/8 overflow-hidden">
@@ -575,11 +569,7 @@ export function App() {
                 compact
                 onNavigateFeature={() => navigate('/feature')}
                 onBuyProduct={(productId) => {
-                  const prod = getStoredProducts().find((p) => p.id === productId);
-                  if (prod) {
-                    setQuickViewProduct(prod);
-                    setQuickViewColor(null);
-                  }
+                  navigate(`/product/${productId}`);
                 }}
               />
               <InstagramLookbookStrip />
@@ -593,9 +583,8 @@ export function App() {
               <ProductCatalog
                 onAddToCart={handleAddToCart}
                 onCustomizeProduct={handleCustomizeProduct}
-                onQuickView={(prod, col) => {
-                  setQuickViewProduct(prod);
-                  setQuickViewColor(col);
+                onQuickView={(prod) => {
+                  navigate(`/product/${prod.id}`);
                 }}
               />
             </div>
@@ -646,11 +635,7 @@ export function App() {
               <PageBackBar onFallbackHome={() => navigate('/')} />
               <FeatureYourselfSection
                 onBuyProduct={(productId) => {
-                  const prod = getStoredProducts().find((p) => p.id === productId);
-                  if (prod) {
-                    setQuickViewProduct(prod);
-                    setQuickViewColor(null);
-                  }
+                  navigate(`/product/${productId}`);
                 }}
               />
             </div>
@@ -702,6 +687,7 @@ export function App() {
                   onBack={() => navigate('/drops')}
                   onAddToCart={handleAddToCart}
                   onCustomizeProduct={handleCustomizeProduct}
+                  onOpenProduct={(id) => navigate(`/product/${id}`)}
                 />
               </Suspense>
             </div>
