@@ -107,13 +107,77 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   useEffect(() => {
     setActiveImageIdx(0);
     setRevFeedback(null);
+    const defaultTitle = 'CLOTHICO — Wear The Change | Custom Streetwear Jammu';
+    const canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const prevCanonical = canonicalEl?.getAttribute('href') ?? 'https://clothico.store/';
+    const metaDescEl = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    const prevDesc = metaDescEl?.getAttribute('content') ?? '';
+    const schemaId = 'clothico-product-jsonld';
+
     if (product?.name) {
+      const productUrl = `https://clothico.store/product/${product.id}`;
       document.title = `${product.name} — CLOTHICO`;
+      if (canonicalEl) canonicalEl.setAttribute('href', productUrl);
+      if (metaDescEl) {
+        metaDescEl.setAttribute(
+          'content',
+          `${product.name} (${product.gsm} ${product.fabric}) — ${product.description}`.slice(0, 160)
+        );
+      }
+
+      const imgs = getProductImages(product).map((u) =>
+        u.startsWith('http') ? u : `https://clothico.store${u}`
+      );
+      const jsonLd = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Product',
+            name: product.name,
+            description: product.description,
+            sku: product.id,
+            image: imgs,
+            brand: { '@type': 'Brand', name: 'CLOTHICO' },
+            category: product.category,
+            offers: {
+              '@type': 'Offer',
+              url: productUrl,
+              priceCurrency: 'INR',
+              price: product.price,
+              availability: product.outOfStock
+                ? 'https://schema.org/OutOfStock'
+                : 'https://schema.org/InStock',
+              itemCondition: 'https://schema.org/NewCondition',
+            },
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://clothico.store/' },
+              { '@type': 'ListItem', position: 2, name: 'Drops', item: 'https://clothico.store/drops' },
+              { '@type': 'ListItem', position: 3, name: product.name, item: productUrl },
+            ],
+          },
+        ],
+      };
+
+      let script = document.getElementById(schemaId) as HTMLScriptElement | null;
+      if (!script) {
+        script = document.createElement('script');
+        script.id = schemaId;
+        script.type = 'application/ld+json';
+        document.head.appendChild(script);
+      }
+      script.textContent = JSON.stringify(jsonLd);
     }
+
     return () => {
-      document.title = 'CLOTHICO — Wear The Change | Custom Streetwear Jammu';
+      document.title = defaultTitle;
+      if (canonicalEl) canonicalEl.setAttribute('href', prevCanonical);
+      if (metaDescEl) metaDescEl.setAttribute('content', prevDesc);
+      document.getElementById(schemaId)?.remove();
     };
-  }, [productId, product?.name]);
+  }, [productId, product]);
 
   useEffect(() => {
     if (!productId) return;
