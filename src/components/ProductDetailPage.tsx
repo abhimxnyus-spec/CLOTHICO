@@ -277,34 +277,46 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </div>
 
           {/* Right Info */}
-          <div className="md:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="md:col-span-6 p-6 sm:p-8 bg-[#171412] flex flex-col justify-between gap-6 border-t md:border-t-0 md:border-l border-[#2A2522]">
             <div>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h1 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-medium text-[#EFE9DE]">
-                    {product.name}
-                  </h1>
-                  <p className="text-sm text-[#8A847A] mt-1">{product.subtitle}</p>
+              {/* Edition Pill Badge */}
+              {product.subtitle && (
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-full border border-[#5A2D1E] bg-[#241611] mb-5">
+                  <span className="text-[11px] font-medium tracking-[0.08em] uppercase text-[#E09B7A]">
+                    {product.subtitle}
+                  </span>
                 </div>
-                <div className="font-[family-name:var(--font-mono)] text-2xl font-medium text-[#EFE9DE] shrink-0">
-                  {product.price > 0 ? `₹${product.price.toLocaleString('en-IN')}` : 'Price on Restock'}
+              )}
+
+              {/* Product Title & Price Row */}
+              <div className="flex items-start justify-between gap-4 pb-6 border-b border-[#2B2623]">
+                <h1 className="font-[family-name:var(--font-display)] text-2xl sm:text-[34px] font-extrabold uppercase tracking-tight leading-[1.08] text-[#F5F2ED]">
+                  {product.name}
+                </h1>
+                <div className="text-2xl sm:text-[26px] font-bold text-[#FF4D1A] whitespace-nowrap pt-0.5 tabular-nums shrink-0">
+                  {product.price > 0 ? `₹${product.price.toLocaleString('en-IN')}` : 'Price TBA'}
                 </div>
               </div>
 
-              <p className="mt-4 text-sm text-[#AAA398] leading-relaxed">
-                {product.description}
-              </p>
+              {/* Distinct Description Block */}
+              <div className="my-6 pl-4 border-l-2 border-[#FF4D1A]">
+                <p className="text-[14px] sm:text-[15px] leading-relaxed text-[#A8A29B]">
+                  {product.description}
+                </p>
+              </div>
 
-              {/* Available Colors (strictly admin-enabled & in stock) */}
+              {/* Color Selector */}
               {availableColors.length > 0 && (
-                <div className="mt-6">
-                  <div className="flex items-center justify-between text-xs text-[#AAA398] mb-2">
-                    <span>Available Colors (In Stock)</span>
-                    <span className="font-[family-name:var(--font-mono)] text-[#EFE9DE]">
+                <div className="mb-6">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-medium uppercase tracking-[0.06em] text-[#9A948E]">
+                      Available Colors
+                    </span>
+                    <span className="text-xs font-medium text-[#EAE6E1]">
                       {selectedColor.name}
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-3">
                     {availableColors.map((col) => {
                       const isSelected = selectedColor.id === col.id;
                       const isDisabled = Boolean(product.outOfStock);
@@ -314,19 +326,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           type="button"
                           disabled={isDisabled}
                           onClick={() => setSelectedColor(col)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-[family-name:var(--font-mono)] transition-colors ${
+                          className={`flex items-center gap-2.5 px-4 py-2.5 rounded-lg border text-sm font-medium transition ${
                             isDisabled
-                              ? 'opacity-45 cursor-not-allowed bg-[#161513] border-[#EFE9DE]/8 text-[#8A847A]'
+                              ? 'opacity-45 cursor-not-allowed border-[#322C28] bg-[#1B1816] text-[#8A847A]'
                               : isSelected
-                                ? 'bg-[#262421] border-[#FF4D1C] ring-1 ring-[#FF4D1C] text-[#EFE9DE] cursor-pointer'
-                                : 'bg-[#161513] border-[#EFE9DE]/12 text-[#AAA398] hover:border-[#EFE9DE]/35 hover:text-[#EFE9DE] cursor-pointer'
+                                ? 'border-[#FF4D1A] bg-[#1F1A17] text-[#F5F2ED] cursor-pointer'
+                                : 'border-[#322C28] bg-[#1B1816] text-[#B8B2AB] hover:border-[#4A423C] cursor-pointer'
                           }`}
                         >
                           <span
-                            className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
+                            className="w-3 h-3 rounded-full border border-[#4A423C] inline-block shrink-0"
                             style={{ backgroundColor: col.hex }}
                           />
-                          {col.name}
+                          <span>{col.name}</span>
+                          {isSelected && <Check className="w-4 h-4 text-[#F5F2ED] ml-0.5" strokeWidth={2} />}
                         </button>
                       );
                     })}
@@ -334,36 +347,44 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </div>
               )}
 
-              {/* Size & Stock */}
-              <div className="mt-6">
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="text-[#AAA398]">Size</span>
-                  <span className="font-[family-name:var(--font-mono)] text-[11px]">
-                    {selectedSizeStock <= 0 ? (
-                      <span className="text-rose-400">Out of stock</span>
-                    ) : selectedSizeStock <= 3 ? (
-                      <span className="text-[#FF4D1C]">Only {selectedSizeStock} left</span>
-                    ) : (
-                      <span className="text-[#4CC38A]">In stock ({selectedSizeStock})</span>
-                    )}
+              {/* Size Selector */}
+              <div className="mb-6">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-medium uppercase tracking-[0.06em] text-[#9A948E]">
+                    Size
                   </span>
+                  {selectedSizeStock <= 0 ? (
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-rose-950/60 text-rose-400">
+                      Out of stock
+                    </span>
+                  ) : selectedSizeStock <= 3 ? (
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#2B1710] text-[#FF4D1A]">
+                      Only {selectedSizeStock} left
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#13291E] text-[#34D399]">
+                      In stock ({selectedSizeStock})
+                    </span>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2.5">
                   {product.sizes.map((sz) => {
                     const qty = getSizeStock(product.id, sz);
+                    const isActive = selectedSize === sz;
                     return (
                       <button
                         key={sz}
+                        type="button"
                         onClick={() => {
                           setSelectedSize(sz);
                           setNotifySaved(false);
                         }}
-                        className={`px-3.5 py-2 rounded-md font-[family-name:var(--font-mono)] text-xs font-medium cursor-pointer ${
-                          selectedSize === sz
-                            ? 'bg-[#EFE9DE] text-[#12110F]'
+                        className={`min-w-[48px] h-11 px-3 rounded-lg border text-sm transition cursor-pointer ${
+                          isActive
+                            ? 'border-[#F5F2ED] bg-[#F5F2ED] font-bold text-[#171412]'
                             : qty <= 0
-                            ? 'bg-[#262421]/60 text-[#8A847A] line-through'
-                            : 'bg-[#262421] text-[#AAA398] hover:text-[#EFE9DE]'
+                              ? 'border-[#322C28] bg-[#1B1816]/60 text-[#8A847A] line-through'
+                              : 'border-[#322C28] bg-[#1B1816] font-medium text-[#C8C2BA] hover:border-[#4A423C]'
                         }`}
                       >
                         {sz}
@@ -373,13 +394,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </div>
 
                 {selectedSizeStock <= 0 && (
-                  <form onSubmit={handleNotifyMe} className="mt-3 p-3 rounded-lg bg-[#12110F] border border-[#EFE9DE]/10 space-y-2">
+                  <form onSubmit={handleNotifyMe} className="mt-3 p-3 rounded-lg bg-[#12110F] border border-[#2B2623] space-y-2">
                     <div className="flex items-center gap-1.5 text-xs text-[#EFE9DE]">
-                      <Bell className="w-3.5 h-3.5 text-[#FF4D1C]" />
+                      <Bell className="w-3.5 h-3.5 text-[#FF4D1A]" />
                       <span>Notify me when size {selectedSize} restocks</span>
                     </div>
                     {notifySaved ? (
-                      <p className="text-xs text-[#4CC38A]">Alert saved! We’ll ping you on restock.</p>
+                      <p className="text-xs text-[#34D399]">Alert saved! We’ll ping you on restock.</p>
                     ) : (
                       <div className="flex gap-2">
                         <input
@@ -388,11 +409,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           onChange={(e) => setNotifyContact(e.target.value)}
                           placeholder="WhatsApp no. or email"
                           required
-                          className="flex-1 h-8 px-2.5 rounded-md bg-[#1C1A18] border border-[#EFE9DE]/10 text-xs text-[#EFE9DE] focus:outline-none focus:border-[#FF4D1C]"
+                          className="flex-1 h-9 px-3 rounded-md bg-[#1C1816] border border-[#322C28] text-xs text-[#EFE9DE] focus:outline-none focus:border-[#FF4D1A]"
                         />
                         <button
                           type="submit"
-                          className="h-8 px-3 rounded-md bg-[#FF4D1C] text-[#12110F] text-xs font-medium cursor-pointer"
+                          className="h-9 px-3.5 rounded-md bg-[#FF4D1A] text-[#F5F2ED] text-xs font-semibold cursor-pointer"
                         >
                           Notify
                         </button>
@@ -402,17 +423,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 )}
               </div>
 
-              {/* Pincode ETA */}
-              <div className="mt-6 pt-4 border-t border-[#EFE9DE]/8">
+              {/* Divider */}
+              <div className="border-t border-[#2B2623] my-6" />
+
+              {/* Delivery Pincode Checker */}
+              <div className="mb-5">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     setPincodeResult(checkPincodeServiceability(pincode));
                   }}
-                  className="flex items-center gap-2"
+                  className="flex gap-2.5"
                 >
-                  <div className="relative flex-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#8A847A] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <div className="flex-1 flex items-center gap-2.5 px-3.5 h-11 rounded-lg border border-[#322C28] bg-[#1B1816] focus-within:border-[#FF4D1A] transition">
+                    <MapPin className="w-4 h-4 text-[#8C857F] shrink-0" strokeWidth={1.8} />
                     <input
                       type="text"
                       inputMode="numeric"
@@ -420,45 +444,47 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
                       placeholder="Check delivery pincode (e.g. 180001)"
-                      className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#12110F] border border-[#EFE9DE]/10 text-xs text-[#EFE9DE] focus:outline-none focus:border-[#FF4D1C]"
+                      className="w-full bg-transparent text-sm text-[#EAE6E1] placeholder-[#7A746E] outline-none"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="h-9 px-3.5 rounded-lg border border-[#EFE9DE]/12 bg-[#262421] hover:bg-[#2F2C28] text-xs font-medium text-[#EFE9DE] cursor-pointer"
+                    className="px-5 h-11 rounded-lg border border-[#38322D] bg-[#24201D] text-sm font-medium text-[#EAE6E1] hover:bg-[#2F2A26] transition cursor-pointer"
                   >
                     Check
                   </button>
                 </form>
                 {pincodeResult && (
-                  <p className={`mt-2 text-xs ${pincodeResult.valid ? 'text-[#4CC38A]' : 'text-rose-400'}`}>
+                  <p className={`mt-2 text-xs ${pincodeResult.valid ? 'text-[#34D399]' : 'text-rose-400'}`}>
                     {pincodeResult.message}
                   </p>
                 )}
               </div>
 
-              <div className="mt-4 pt-4 border-t border-[#EFE9DE]/8 space-y-2 text-xs text-[#AAA398]">
-                <div className="flex items-start gap-2.5">
-                  <Truck className="w-4 h-4 text-[#8A847A] shrink-0 mt-0.5" />
+              {/* Shipping & Care Info Box */}
+              <div className="rounded-xl border border-[#2B2623] bg-[#1C1816] p-4 space-y-2.5">
+                <div className="flex items-start gap-3 text-[13px] text-[#B8B2AB]">
+                  <Truck className="w-4 h-4 text-[#8C857F] mt-0.5 shrink-0" strokeWidth={1.7} />
                   <span>Ready blanks dispatch in 24–48 hrs. Custom prints take 3–5 days.</span>
                 </div>
-                <div className="flex items-start gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-[#8A847A] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-3 text-[13px] text-[#B8B2AB]">
+                  <ShieldCheck className="w-4 h-4 text-[#8C857F] mt-0.5 shrink-0" strokeWidth={1.7} />
                   <span>Cold machine wash inside-out, dry in shade.</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-2">
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2.5 pt-2">
               <button
                 onClick={handleAdd}
                 disabled={Boolean(product.outOfStock) || selectedSizeStock <= 0}
-                className={`flex-1 h-11 px-4 rounded-lg text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
+                className={`flex-1 h-12 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition ${
                   Boolean(product.outOfStock) || selectedSizeStock <= 0
                     ? 'bg-[#262421] text-[#8A847A] cursor-not-allowed'
                     : added
-                    ? 'bg-[#4CC38A] text-[#12110F] cursor-pointer'
-                    : 'bg-[#FF4D1C] hover:bg-[#e54317] text-[#12110F] cursor-pointer'
+                    ? 'bg-[#34D399] text-[#12110F] cursor-pointer'
+                    : 'bg-[#FF4D1A] hover:bg-[#E64215] text-[#F5F2ED] cursor-pointer'
                 }`}
               >
                 {Boolean(product.outOfStock) || selectedSizeStock <= 0 ? (
@@ -470,7 +496,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   </>
                 ) : (
                   <>
-                    <ShoppingBag className="w-4 h-4" />
+                    <ShoppingBag className="w-4 h-4" strokeWidth={2} />
                     <span>Add to bag</span>
                   </>
                 )}
@@ -482,31 +508,33 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   const next = toggleWishlistId(product.id);
                   setIsSaved(next.includes(product.id));
                 }}
+                aria-label="Save to wishlist"
                 title="Save to wishlist"
-                className={`h-11 w-11 rounded-lg border flex items-center justify-center cursor-pointer ${
+                className={`w-12 h-12 rounded-lg border flex items-center justify-center transition cursor-pointer shrink-0 ${
                   isSaved
-                    ? 'border-[#FF4D1C]/40 bg-[#FF4D1C]/15 text-[#FF4D1C]'
-                    : 'border-[#EFE9DE]/12 bg-[#262421] text-[#AAA398] hover:text-[#EFE9DE]'
+                    ? 'border-[#FF4D1A] bg-[#241611] text-[#FF4D1A]'
+                    : 'border-[#322C28] bg-[#1B1816] hover:border-[#4A423C] text-[#EAE6E1]'
                 }`}
               >
-                <Heart className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
+                <Heart className="w-4 h-4" strokeWidth={1.8} fill={isSaved ? 'currentColor' : 'none'} />
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyShare}
+                aria-label="Copy product link"
                 title="Copy product link"
-                className="h-11 w-11 rounded-lg border border-[#EFE9DE]/12 bg-[#262421] hover:bg-[#2F2C28] text-[#AAA398] hover:text-[#EFE9DE] flex items-center justify-center cursor-pointer"
+                className="w-12 h-12 rounded-lg border border-[#322C28] bg-[#1B1816] hover:border-[#4A423C] text-[#EAE6E1] flex items-center justify-center transition cursor-pointer shrink-0"
               >
-                {copiedLink ? <Check className="w-4 h-4 text-[#4CC38A]" /> : <Share2 className="w-4 h-4" />}
+                {copiedLink ? <Check className="w-4 h-4 text-[#34D399]" /> : <Share2 className="w-4 h-4" strokeWidth={1.8} />}
               </button>
 
               <button
                 onClick={() => onCustomizeProduct(product, selectedColor)}
-                className="h-11 px-4 rounded-lg border border-[#EFE9DE]/12 bg-[#262421] hover:bg-[#2F2C28] text-[#EFE9DE] text-xs font-medium flex items-center gap-2 cursor-pointer"
+                className="h-12 px-4 rounded-lg border border-[#322C28] bg-[#1B1816] hover:border-[#4A423C] text-sm font-medium text-[#EAE6E1] flex items-center gap-2 transition cursor-pointer shrink-0"
               >
-                <PenTool className="w-4 h-4 text-[#AAA398]" />
-                <span>Customise</span>
+                <PenTool className="w-4 h-4 text-[#C8C2BA]" strokeWidth={1.8} />
+                <span className="hidden sm:inline">Customise</span>
               </button>
             </div>
 
