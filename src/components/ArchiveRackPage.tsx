@@ -20,6 +20,7 @@ import { getSizeStock } from '../utils/storeExtras';
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 interface ArchiveRackPageProps {
+  embedded?: boolean;
   onAddToCart: (product: Product, size: string, color: ColorOption) => void;
   onCustomizeProduct: (product: Product, color: ColorOption) => void;
   onOpenProduct: (productId: string) => void;
@@ -57,6 +58,7 @@ const WoodenHangerSvg: React.FC = () => (
 );
 
 export const ArchiveRackPage: React.FC<ArchiveRackPageProps> = ({
+  embedded = false,
   onAddToCart,
   onCustomizeProduct,
   onOpenProduct,
@@ -76,11 +78,12 @@ export const ArchiveRackPage: React.FC<ArchiveRackPageProps> = ({
   }, []);
 
   useEffect(() => {
+    if (embedded) return;
     document.title = 'Interactive Archive Rack — CLOTHICO';
     return () => {
       document.title = 'CLOTHICO — Wear The Change | Custom Streetwear Jammu';
     };
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
     if (!selectedProduct) return;
@@ -139,7 +142,11 @@ export const ArchiveRackPage: React.FC<ArchiveRackPageProps> = ({
   };
 
   return (
-    <section className="relative min-h-[calc(100vh-4rem)] bg-[#161513] text-[#EFE9DE] pt-6 pb-20 overflow-x-clip">
+    <section
+      className={`relative bg-[#161513] text-[#EFE9DE] overflow-x-clip ${
+        embedded ? 'py-16 sm:py-20 border-t border-[#EFE9DE]/8' : 'min-h-[calc(100vh-4rem)] pt-6 pb-20'
+      }`}
+    >
       {/* Subtle Ambient Spotlight */}
       <div
         aria-hidden="true"
@@ -254,23 +261,25 @@ export const ArchiveRackPage: React.FC<ArchiveRackPageProps> = ({
         </div>
       </div>
 
-      {/* Infinite Archive Marquee */}
-      <div className="mt-14 border-y border-[#EFE9DE]/10 bg-[#FF4D1C] text-[#12110F] h-10 flex items-center overflow-hidden select-none">
-        <div className="rack-marquee-track flex w-max font-semibold text-xs uppercase tracking-[0.12em]">
-          <span className="px-4 whitespace-nowrap">
-            CLOTHICO ARCHIVE • 450 GSM GERMAN COTTON • RANIBAGH, JAMMU • CUSTOM PRINTS • FREE SHIPPING ABOVE ₹1,999 •&nbsp;
-          </span>
-          <span className="px-4 whitespace-nowrap" aria-hidden="true">
-            CLOTHICO ARCHIVE • 450 GSM GERMAN COTTON • RANIBAGH, JAMMU • CUSTOM PRINTS • FREE SHIPPING ABOVE ₹1,999 •&nbsp;
-          </span>
-          <span className="px-4 whitespace-nowrap" aria-hidden="true">
-            CLOTHICO ARCHIVE • 450 GSM GERMAN COTTON • RANIBAGH, JAMMU • CUSTOM PRINTS • FREE SHIPPING ABOVE ₹1,999 •&nbsp;
-          </span>
-          <span className="px-4 whitespace-nowrap" aria-hidden="true">
-            CLOTHICO ARCHIVE • 450 GSM GERMAN COTTON • RANIBAGH, JAMMU • CUSTOM PRINTS • FREE SHIPPING ABOVE ₹1,999 •&nbsp;
-          </span>
+      {/* Infinite Archive Marquee (standalone /rack view only) */}
+      {!embedded && (
+        <div className="mt-14 border-y border-[#EFE9DE]/10 bg-[#FF4D1C] text-[#12110F] h-10 flex items-center overflow-hidden select-none">
+          <div className="rack-marquee-track flex w-max font-semibold text-xs uppercase tracking-[0.12em]">
+            <span className="px-4 whitespace-nowrap">
+              CLOTHICO ARCHIVE • 450 GSM GERMAN COTTON • RANIBAGH, JAMMU • CUSTOM PRINTS • FREE SHIPPING ABOVE ₹1,999 •&nbsp;
+            </span>
+            <span className="px-4 whitespace-nowrap" aria-hidden="true">
+              CLOTHICO ARCHIVE • 450 GSM GERMAN COTTON • RANIBAGH, JAMMU • CUSTOM PRINTS • FREE SHIPPING ABOVE ₹1,999 •&nbsp;
+            </span>
+            <span className="px-4 whitespace-nowrap" aria-hidden="true">
+              CLOTHICO ARCHIVE • 450 GSM GERMAN COTTON • RANIBAGH, JAMMU • CUSTOM PRINTS • FREE SHIPPING ABOVE ₹1,999 •&nbsp;
+            </span>
+            <span className="px-4 whitespace-nowrap" aria-hidden="true">
+              CLOTHICO ARCHIVE • 450 GSM GERMAN COTTON • RANIBAGH, JAMMU • CUSTOM PRINTS • FREE SHIPPING ABOVE ₹1,999 •&nbsp;
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Interactive Detail Inspection Overlay (3D Flip + Hanging Swatch Tags) */}
       <AnimatePresence>

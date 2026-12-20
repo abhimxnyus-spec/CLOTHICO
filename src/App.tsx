@@ -5,7 +5,6 @@ import { AnnouncementBar } from './components/AnnouncementBar';
 import { Hero } from './components/Hero';
 import {
   DropMarquee,
-  BestsellersStrip,
   CustomStudioSteps,
   DropCountdownBanner,
   InstagramLookbookStrip,
@@ -544,13 +543,20 @@ export function App() {
               <Hero onNavigate={navigate} />
               <DropMarquee />
               <CinematicReveal>
-                <BestsellersStrip
-                  onNavigate={navigate}
-                  onAddToCart={handleAddToCart}
-                  onQuickView={(prod) => {
-                    navigate(`/product/${prod.id}`);
-                  }}
-                />
+                <Suspense
+                  fallback={
+                    <div className="py-20 text-center text-xs text-[#AAA398]">
+                      Loading 3D Archive Rack...
+                    </div>
+                  }
+                >
+                  <ArchiveRackPage
+                    embedded
+                    onAddToCart={handleAddToCart}
+                    onCustomizeProduct={handleCustomizeProduct}
+                    onOpenProduct={(id) => navigate(`/product/${id}`)}
+                  />
+                </Suspense>
               </CinematicReveal>
               <CinematicReveal delay={0.04}>
                 <section className="py-16 sm:py-20 bg-[#12110F] border-t border-[#EFE9DE]/8 overflow-hidden">
