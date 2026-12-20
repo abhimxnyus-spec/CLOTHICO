@@ -11,7 +11,7 @@ import {
   FloatingWhatsAppButton,
 } from './components/LandingSections';
 import { ProductCatalog } from './components/ProductCatalog';
-import { RadialCarousel, type RadialCarouselItem } from './components/RadialCarousel';
+import { ShowcaseCarousel } from './components/ShowcaseCarousel';
 import { CraftAndStore } from './components/CraftAndStore';
 import { FounderSection } from './components/FounderSection';
 import { ReviewsSection } from './components/ReviewsSection';
@@ -427,29 +427,6 @@ export function App() {
     };
   }, []);
 
-  const lookbookItems: RadialCarouselItem[] = [
-    {
-      id: 'hero-lookbook',
-      url: '/images/hero-streetwear.jpg',
-      title: 'Wear The Change · Lookbook',
-      subtitle: '450 GSM German cotton · Jammu',
-    },
-    ...liveProducts.filter((p) => Boolean(p.image)).map((p) => ({
-      id: p.id,
-      url: p.image as string,
-      title: p.name,
-      subtitle: `${p.gsm} · ${p.fabric}`,
-      price: p.price,
-    })),
-  ];
-
-  const handleRadialSelect = (item: RadialCarouselItem) => {
-    const matched = liveProducts.find((p) => p.id === item.id);
-    if (matched) {
-      navigate(`/product/${matched.id}`);
-    }
-  };
-
   if (route === '/account') {
     return (
       <MotionConfig reducedMotion="user">
@@ -559,27 +536,12 @@ export function App() {
                 </Suspense>
               </CinematicReveal>
               <CinematicReveal delay={0.04}>
-                <section className="py-16 sm:py-20 bg-[#12110F] border-t border-[#EFE9DE]/8 overflow-hidden">
-                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center max-w-xl mx-auto mb-8">
-                      <p className="font-[family-name:var(--font-mono)] text-xs text-[#8A847A] mb-2">
-                        Drop orbit
-                      </p>
-                      <h2 className="font-[family-name:var(--font-display)] font-medium text-3xl sm:text-4xl text-[#EFE9DE] tracking-[-0.02em]">
-                        Explore the 450 GSM lineup
-                      </h2>
-                    </div>
-                    <div className="sm:h-[650px] h-[420px] w-full flex flex-col items-center justify-center">
-                      <RadialCarousel
-                        items={lookbookItems}
-                        radius={235}
-                        thumbnailSize={96}
-                        centerSize={320}
-                        onCenterClick={handleRadialSelect}
-                      />
-                    </div>
-                  </div>
-                </section>
+                <ShowcaseCarousel
+                  products={liveProducts}
+                  onAddToCart={handleAddToCart}
+                  onOpenProduct={(id) => navigate(`/product/${id}`)}
+                  onViewAll={() => navigate('/drops')}
+                />
               </CinematicReveal>
               <CinematicReveal delay={0.05}>
                 <CustomStudioSteps onNavigate={navigate} />
