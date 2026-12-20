@@ -547,7 +547,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                     alt={product.name}
                     draggable={false}
                     loading={idx < 4 ? 'eager' : 'lazy'}
-                    className="w-full h-full object-cover pointer-events-none select-none"
+                    className="w-full h-full object-contain p-2 pointer-events-none select-none"
                   />
                   {/* Bottom subtle vignette */}
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#12110F]/70 via-[#12110F]/20 to-transparent" />
@@ -816,11 +816,11 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                             className="relative w-full h-full [transform-style:preserve-3d]"
                           >
                             {/* Front Face */}
-                            <div className="absolute inset-0 [backface-visibility:hidden] rounded-2xl overflow-hidden bg-[#1C1A18] border border-[#EFE9DE]/12 shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+                            <div className="absolute inset-0 [backface-visibility:hidden] rounded-2xl overflow-hidden bg-[#161412] border border-[#EFE9DE]/12 shadow-[0_20px_50px_rgba(0,0,0,0.55)] flex items-center justify-center p-2">
                               <img
                                 src={frontImg}
                                 alt={`${activeProduct.name} front`}
-                                className="w-full h-full object-cover object-top"
+                                className="w-full h-full object-contain"
                               />
                               <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#EFE9DE]">
                                 Front View
@@ -828,11 +828,11 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                             </div>
 
                             {/* Back Face */}
-                            <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] rounded-2xl overflow-hidden bg-[#1C1A18] border border-[#EFE9DE]/12 shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+                            <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] rounded-2xl overflow-hidden bg-[#161412] border border-[#EFE9DE]/12 shadow-[0_20px_50px_rgba(0,0,0,0.55)] flex items-center justify-center p-2">
                               <img
                                 src={backImg}
                                 alt={`${activeProduct.name} back`}
-                                className="w-full h-full object-cover object-top"
+                                className="w-full h-full object-contain"
                               />
                               <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#FF4D1C]">
                                 {hasSeparateBack ? 'Back View' : 'Studio View'}
