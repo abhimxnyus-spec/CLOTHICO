@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ZoomIn, ZoomOut, X } from 'lucide-react';
 
 interface ImageMagnifierProps {
@@ -107,14 +108,16 @@ export const ImageMagnifier: React.FC<ImageMagnifierProps> = ({
       </div>
 
       {/* Fullscreen Zoom Lightbox (mobile & desktop) */}
-      {lightboxOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xs flex flex-col overscroll-contain"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Zoomed view of ${alt}`}
-          onClick={() => setLightboxOpen(false)}
-        >
+      {lightboxOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[160] bg-black/92 backdrop-blur-xs flex flex-col overscroll-contain"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Zoomed view of ${alt}`}
+            onClick={() => setLightboxOpen(false)}
+          >
           <div
             className="flex items-center justify-between px-4 py-3 border-b border-[#EFE9DE]/10 bg-[#12110F]/90"
             onClick={(e) => e.stopPropagation()}
@@ -168,8 +171,9 @@ export const ImageMagnifier: React.FC<ImageMagnifierProps> = ({
               }}
             />
           </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 };

@@ -17,6 +17,7 @@ import {
   type Product,
   type ColorOption,
 } from '../data/products';
+import { ImageMagnifier } from './ImageMagnifier';
 
 interface ShowcaseCarouselProps {
   products: Product[];
@@ -803,13 +804,9 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                         <X className="w-4 h-4" />
                       </button>
 
-                      {/* Left Column: 3D Flip Front/Back Image */}
+                      {/* Left Column: 3D Flip Front/Back Image with Magnifier */}
                       <div className="md:col-span-6 bg-[#12110F] p-5 sm:p-7 flex flex-col items-center justify-center gap-4 border-b md:border-b-0 md:border-r border-[#EFE9DE]/10">
-                        <div
-                          onClick={() => setInspectSide((s) => (s === 'front' ? 'back' : 'front'))}
-                          title="Tap to flip front / back"
-                          className="relative w-full max-w-[300px] sm:max-w-[320px] aspect-[3/4] cursor-pointer [perspective:1200px]"
-                        >
+                        <div className="relative w-full max-w-[300px] sm:max-w-[320px] aspect-[3/4] [perspective:1200px]">
                           <motion.div
                             animate={{ rotateY: inspectSide === 'back' ? 180 : 0 }}
                             transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
@@ -817,24 +814,28 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                           >
                             {/* Front Face */}
                             <div className="absolute inset-0 [backface-visibility:hidden] rounded-2xl overflow-hidden bg-[#161412] border border-[#EFE9DE]/12 shadow-[0_20px_50px_rgba(0,0,0,0.55)] flex items-center justify-center p-2">
-                              <img
+                              <ImageMagnifier
                                 src={frontImg}
                                 alt={`${activeProduct.name} front`}
-                                className="w-full h-full object-contain"
+                                zoomLevel={2.4}
+                                lensSize={140}
+                                className="w-full h-full"
                               />
-                              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#EFE9DE]">
+                              <span className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#EFE9DE]">
                                 Front View
                               </span>
                             </div>
 
                             {/* Back Face */}
                             <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] rounded-2xl overflow-hidden bg-[#161412] border border-[#EFE9DE]/12 shadow-[0_20px_50px_rgba(0,0,0,0.55)] flex items-center justify-center p-2">
-                              <img
+                              <ImageMagnifier
                                 src={backImg}
                                 alt={`${activeProduct.name} back`}
-                                className="w-full h-full object-contain"
+                                zoomLevel={2.4}
+                                lensSize={140}
+                                className="w-full h-full"
                               />
-                              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#FF4D1C]">
+                              <span className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#FF4D1C]">
                                 {hasSeparateBack ? 'Back View' : 'Studio View'}
                               </span>
                             </div>
@@ -1016,7 +1017,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                             )}
                           </button>
                           <p className="text-[11px] text-center text-[#8A847A]">
-                            Tap image to flip front &amp; back
+                            Hover or tap image to zoom · Use Front / Back toggle to flip
                           </p>
                         </div>
                       </div>
