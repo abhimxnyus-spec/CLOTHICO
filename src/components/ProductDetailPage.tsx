@@ -20,6 +20,7 @@ import {
 import {
   getStoredProducts,
   getProductImages,
+  getColorPreviewOverlay,
   CLOTHICO_COLORS,
   BRAND_INFO,
   type Product,
@@ -367,11 +368,33 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
 
             <div className="w-full flex flex-col items-center gap-4">
-              <div className="relative w-full h-[380px] flex items-center justify-center">
-                <ImageMagnifier
-                  src={galleryImages[activeImageIdx] || product.image || '/images/hoodie-essential.jpg'}
-                  alt={product.name}
-                />
+              <div className="relative w-full h-[380px] flex items-center justify-center rounded-xl overflow-hidden">
+                {(() => {
+                  const currentSrc = galleryImages[activeImageIdx] || product.image || '/images/hoodie-essential.jpg';
+                  const isExactMatch = product.colorImages?.[selectedColor.id] === currentSrc;
+                  const isDefaultColor = selectedColor.id === availableColors[0]?.id;
+                  const tintOverlay = getColorPreviewOverlay(selectedColor, isDefaultColor, isExactMatch);
+                  return (
+                    <>
+                      <ImageMagnifier
+                        src={currentSrc}
+                        alt={product.name}
+                      />
+                      {tintOverlay && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 transition-all duration-300"
+                          style={tintOverlay}
+                        />
+                      )}
+                      {tintOverlay && (
+                        <span className="pointer-events-none absolute top-2 right-2 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/15 text-[10px] font-medium text-[#D9A441]">
+                          Color preview · {selectedColor.name}
+                        </span>
+                      )}
+                    </>
+                  );
+                })()}
                 {galleryImages.length > 1 && (
                   <>
                     <button
@@ -471,7 +494,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           key={col.id}
                           type="button"
                           disabled={isDisabled}
-                          onClick={() => setSelectedColor(col)}
+                          onClick={() => {
+                            setSelectedColor(col);
+                            const mappedUrl = product.colorImages?.[col.id];
+                            if (mappedUrl) {
+                              const idx = galleryImages.indexOf(mappedUrl);
+                              if (idx >= 0) setActiveImageIdx(idx);
+                            }
+                          }}
                           className={`flex items-center gap-2.5 px-4 py-2.5 rounded-lg border text-sm font-medium transition ${
                             isDisabled
                               ? 'opacity-45 cursor-not-allowed border-[#322C28] bg-[#1B1816] text-[#8A847A]'

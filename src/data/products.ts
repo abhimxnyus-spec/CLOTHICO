@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 export type GarmentType =
   | 'hoodie'
   | 'double-zipper'
@@ -35,9 +37,50 @@ export interface Product {
   badge?: string;
   image?: string;
   images?: string[];
+  colorImages?: Record<string, string>; // Optional ColorOption id -> image URL
   description: string;
   hidden?: boolean;
   outOfStock?: boolean;
+}
+
+export function getProductImageForColor(
+  product?: Pick<Product, 'image' | 'images' | 'colorImages'> | null,
+  colorId?: string | null
+): { url: string | undefined; isExactColorMatch: boolean } {
+  if (!product) return { url: undefined, isExactColorMatch: false };
+  if (colorId && product.colorImages?.[colorId]) {
+    return { url: product.colorImages[colorId], isExactColorMatch: true };
+  }
+  const imgs = getProductImages(product);
+  return { url: imgs[0] || product.image, isExactColorMatch: false };
+}
+
+export function getColorPreviewOverlay(
+  color?: ColorOption | null,
+  isDefaultColor?: boolean,
+  isExactColorMatch?: boolean
+): CSSProperties | null {
+  if (!color || isDefaultColor || isExactColorMatch) return null;
+  const hex = color.hex.toLowerCase();
+  if (hex === '#111111' || hex === '#0a0a0a') {
+    return {
+      backgroundColor: '#000000',
+      mixBlendMode: 'saturation',
+      opacity: 0.72,
+    };
+  }
+  if (color.textContrast === 'dark') {
+    return {
+      backgroundColor: color.hex,
+      mixBlendMode: 'soft-light',
+      opacity: 0.55,
+    };
+  }
+  return {
+    backgroundColor: color.hex,
+    mixBlendMode: 'color',
+    opacity: 0.52,
+  };
 }
 
 export function getProductImages(product?: Pick<Product, 'image' | 'images'> | null): string[] {
@@ -252,6 +295,10 @@ export const PRODUCTS: Product[] = [
       '/images/waffle-love-rage-black.jpg',
       '/images/waffle-push-limits-black.jpg',
     ],
+    colorImages: {
+      'royal-blue': '/images/waffle-push-limits-blue.jpg',
+      obsidian: '/images/waffle-love-rage-black.jpg',
+    },
     description:
       'Heavyweight ribbed waffle-knit full-sleeve tees featuring 3 bold streetwear graphics: Push Your Limits (Royal Blue), Love Rage 3021 (Black), and Push Your Limits Horses & Stars (Black).',
   },

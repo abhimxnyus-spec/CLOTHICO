@@ -14,6 +14,8 @@ import {
 import {
   CLOTHICO_COLORS,
   getProductImages,
+  getProductImageForColor,
+  getColorPreviewOverlay,
   type Product,
   type ColorOption,
 } from '../data/products';
@@ -506,8 +508,20 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
             }}
           >
             {items.map((product, idx) => {
-              const imgUrl = getProductImages(product)[0];
               const isCentered = idx === safeActiveIndex;
+              const match = isCentered
+                ? getProductImageForColor(product, activeColor?.id)
+                : { url: getProductImages(product)[0], isExactColorMatch: false };
+              const imgUrl = match.url || getProductImages(product)[0];
+              const isDefaultColor =
+                !isCentered || activeColor?.id === availableColors[0]?.id;
+              const tintOverlay = isCentered
+                ? getColorPreviewOverlay(
+                    activeColor,
+                    isDefaultColor,
+                    match.isExactColorMatch
+                  )
+                : null;
               return (
                 <div
                   key={product.id}
@@ -541,8 +555,15 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                     alt={product.name}
                     draggable={false}
                     loading={idx < 4 ? 'eager' : 'lazy'}
-                    className="w-full h-full object-contain p-2 pointer-events-none select-none"
+                    className="w-full h-full object-contain p-2 pointer-events-none select-none transition-all duration-300"
                   />
+                  {tintOverlay && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                      style={tintOverlay}
+                    />
+                  )}
                   {/* Bottom subtle vignette */}
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#12110F]/70 via-[#12110F]/20 to-transparent" />
                   {/* Minimal GSM / stock badge */}
@@ -763,9 +784,16 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
           <AnimatePresence>
             {inspectOpen && activeProduct && (() => {
               const imgs = getProductImages(activeProduct);
-              const frontImg = imgs[0] || activeProduct.image || '/images/hoodie-essential.jpg';
+              const colorMatch = getProductImageForColor(activeProduct, activeColor?.id);
+              const frontImg = colorMatch.url || imgs[0] || activeProduct.image || '/images/hoodie-essential.jpg';
               const backImg = imgs[1] || frontImg;
               const hasSeparateBack = imgs.length > 1;
+              const isDefaultColor = activeColor?.id === availableColors[0]?.id;
+              const tintOverlay = getColorPreviewOverlay(
+                activeColor,
+                isDefaultColor,
+                colorMatch.isExactColorMatch
+              );
               return (
                 <motion.div
                   initial={{ opacity: 0 }}
@@ -814,8 +842,15 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                                 lensSize={140}
                                 className="w-full h-full"
                               />
+                              {tintOverlay && (
+                                <div
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute inset-0 transition-all duration-300"
+                                  style={tintOverlay}
+                                />
+                              )}
                               <span className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#EFE9DE]">
-                                Front View
+                                Front View{tintOverlay ? ` · ${activeColor.name}` : ''}
                               </span>
                             </div>
 
@@ -828,6 +863,13 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                                 lensSize={140}
                                 className="w-full h-full"
                               />
+                              {tintOverlay && !hasSeparateBack && (
+                                <div
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute inset-0 transition-all duration-300"
+                                  style={tintOverlay}
+                                />
+                              )}
                               <span className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#FF4D1C]">
                                 {hasSeparateBack ? 'Back View' : 'Studio View'}
                               </span>
