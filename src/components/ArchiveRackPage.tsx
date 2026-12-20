@@ -143,17 +143,18 @@ export const ArchiveRackPage: React.FC<ArchiveRackPageProps> = ({
       {/* Subtle Ambient Spotlight */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_50%_20%,rgba(255,77,26,0.12),transparent_62%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_50%_20%,rgba(255,77,28,0.14),rgba(217,164,65,0.05)_42%,transparent_70%)]"
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-8">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#FF4D1A] mb-2">
-            CLOTHICO · Interactive 3D Archive
-          </p>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl sm:text-5xl font-bold tracking-tight text-[#F5F2ED]">
-            On The Rack
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#241611] border border-[#5A2D1E] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E09B7A] mb-3">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF4D1C]" />
+            <span>CLOTHICO · Interactive 3D Archive</span>
+          </div>
+          <h1 className="font-[family-name:var(--font-display)] text-3xl sm:text-5xl font-bold tracking-tight text-[#F7F4EB]">
+            On The <span className="text-[#D9A441]">Rack.</span>
           </h1>
           <p className="mt-2.5 text-xs sm:text-sm text-[#AAA398]">
             Hover to part the rack on desktop or swipe on mobile. Tap any garment to inspect front &amp; back, test colorways, and add to bag.
@@ -247,14 +248,14 @@ export const ArchiveRackPage: React.FC<ArchiveRackPageProps> = ({
         {/* Helper Pill */}
         <div className="mt-4 flex justify-center">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#1C1A18] border border-[#EFE9DE]/10 text-[11px] text-[#AAA398]">
-            <span className="w-2 h-2 rounded-full bg-[#18db3a]" />
+            <span className="w-2 h-2 rounded-full bg-[#FF4D1C]" />
             <span>Hover to part rack · Click to inspect &amp; test colorways</span>
           </div>
         </div>
       </div>
 
       {/* Infinite Archive Marquee */}
-      <div className="mt-14 border-y border-black/15 bg-[#18db3a] text-[#0b0b0b] h-9 flex items-center overflow-hidden select-none">
+      <div className="mt-14 border-y border-[#EFE9DE]/10 bg-[#FF4D1C] text-[#12110F] h-10 flex items-center overflow-hidden select-none">
         <div className="rack-marquee-track flex w-max font-semibold text-xs uppercase tracking-[0.12em]">
           <span className="px-4 whitespace-nowrap">
             CLOTHICO ARCHIVE • 450 GSM GERMAN COTTON • RANIBAGH, JAMMU • CUSTOM PRINTS • FREE SHIPPING ABOVE ₹1,999 •&nbsp;
