@@ -95,6 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {(
               [
                 { label: 'Drops', to: '/drops' },
+                { label: 'Rack', to: '/rack' },
                 { label: 'Custom studio', to: '/studio' },
               ] as const
             ).map((item) => {
@@ -541,6 +542,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="text-base font-medium text-[#EFE9DE]"
                 >
                   Custom studio
+                </a>
+
+                <a
+                  href="/rack"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setMobileOpen(false);
+                    onNavigate('/rack');
+                  }}
+                  className="text-base font-medium text-[#FF4D1C]"
+                >
+                  3D Archive Rack
                 </a>
 
                 <div>

@@ -62,6 +62,9 @@ const AuthModal = lazy(() =>
 const CustomerDashboard = lazy(() =>
   import('./components/CustomerDashboard').then((m) => ({ default: m.CustomerDashboard }))
 );
+const ArchiveRackPage = lazy(() =>
+  import('./components/ArchiveRackPage').then((m) => ({ default: m.ArchiveRackPage }))
+);
 import {
   getStoredProducts,
   type Product,
@@ -92,11 +95,13 @@ export type AppRoute =
   | '/terms'
   | '/returns'
   | '/bulk'
+  | '/rack'
   | `/product/${string}`;
 
 const VALID_ROUTES: string[] = [
   '/',
   '/drops',
+  '/rack',
   '/studio',
   '/craft',
   '/store',
@@ -610,6 +615,25 @@ export function App() {
             </div>
           )}
 
+          {route === '/rack' && (
+            <div>
+              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <Suspense
+                fallback={
+                  <div className="py-24 text-center text-xs text-[#AAA398]">
+                    Loading Archive Rack...
+                  </div>
+                }
+              >
+                <ArchiveRackPage
+                  onAddToCart={handleAddToCart}
+                  onCustomizeProduct={handleCustomizeProduct}
+                  onOpenProduct={(id) => navigate(`/product/${id}`)}
+                />
+              </Suspense>
+            </div>
+          )}
+
           {route === '/studio' && (
             <div>
               <PageBackBar onFallbackHome={() => navigate('/')} />
@@ -735,6 +759,7 @@ export function App() {
               title: 'Shop',
               links: [
                 { label: 'All drops', href: '/drops' },
+                { label: 'Archive rack', href: '/rack' },
                 { label: 'Custom studio', href: '/studio' },
                 { label: 'Bulk & squad', href: '/bulk' },
                 { label: 'Feature yourself', href: '/feature' },
