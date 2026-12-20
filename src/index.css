@@ -136,6 +136,32 @@
   transition: flex 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
 }
 
+.rack-swing {
+  transform-origin: center top;
+  animation: rackPendulum 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.rack-slot:hover .rack-swing,
+.rack-slot:focus-visible .rack-swing {
+  animation-play-state: paused;
+}
+
+@keyframes rackPendulum {
+  0%, 100% {
+    transform: rotate(-2.6deg);
+  }
+  50% {
+    transform: rotate(2.6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rack-swing {
+    animation: none;
+  }
+}
+
 .rack-garment-3d {
   width: 245px;
   max-width: 100%;

@@ -204,8 +204,10 @@ export const ArchiveRackPage: React.FC<ArchiveRackPageProps> = ({
           </div>
         ) : (
           <div className="rack-stage" aria-label="Interactive Clothing Rack">
-            {rackItems.map((product) => {
+            {rackItems.map((product, idx) => {
               const img = getProductImages(product)[0] || '/images/hoodie-essential.jpg';
+              const swingDuration = 5.4 + (idx % 4) * 0.65;
+              const swingDelay = -((idx * 0.9) % 5);
               return (
                 <button
                   key={product.id}
@@ -214,36 +216,23 @@ export const ArchiveRackPage: React.FC<ArchiveRackPageProps> = ({
                   className="rack-slot text-left focus:outline-none"
                   aria-label={`Inspect ${product.name}, ₹${product.price}`}
                 >
-                  <div className="rack-garment-3d flex flex-col items-center">
-                    <WoodenHangerSvg />
-                    <div className="relative -mt-3 w-[90%] aspect-[4/5] rounded-2xl overflow-hidden bg-[#1C1A18] border border-[#EFE9DE]/14 shadow-[0_20px_40px_rgba(0,0,0,0.55)]">
-                      <img
-                        src={img}
-                        alt={product.name}
-                        loading="lazy"
-                        className="w-full h-full object-cover object-top"
-                      />
-                      {product.outOfStock && (
-                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-rose-600/90 text-[10px] font-semibold uppercase tracking-wide text-white">
-                          Out of stock
-                        </span>
-                      )}
-                      {!product.outOfStock && product.badge && (
-                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-[#FF4D1A] text-[10px] font-semibold uppercase tracking-wide text-[#12110F]">
-                          {product.badge}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="rack-label mt-3">
-                    <div className="inline-flex flex-col items-center px-3 py-1.5 rounded-full bg-[#1C1A18]/92 border border-[#EFE9DE]/12 shadow-lg">
-                      <span className="text-[10px] font-bold tracking-wider uppercase text-[#F5F2ED] max-w-[180px] truncate">
-                        {product.name}
-                      </span>
-                      <span className="text-[11px] font-semibold text-[#FF4D1A] tabular-nums">
-                        ₹{product.price.toLocaleString('en-IN')} · {product.gsm}
-                      </span>
+                  <div
+                    className="rack-swing w-full flex flex-col items-center"
+                    style={{
+                      animationDuration: `${swingDuration}s`,
+                      animationDelay: `${swingDelay}s`,
+                    }}
+                  >
+                    <div className="rack-garment-3d flex flex-col items-center">
+                      <WoodenHangerSvg />
+                      <div className="relative -mt-3 w-[90%] aspect-[4/5] rounded-2xl overflow-hidden bg-[#1C1A18] border border-[#EFE9DE]/14 shadow-[0_20px_40px_rgba(0,0,0,0.55)]">
+                        <img
+                          src={img}
+                          alt={product.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
                     </div>
                   </div>
                 </button>
