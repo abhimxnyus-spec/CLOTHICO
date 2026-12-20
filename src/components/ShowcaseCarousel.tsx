@@ -451,23 +451,16 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-between gap-6 sm:gap-8">
         {/* Top Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#EFE9DE]/15 bg-[#EFE9DE]/[0.04] px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#D9A441]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C]" />
-              CLOTHICO · 3D Drop Showcase
-            </span>
-          </div>
-
-          <div className="hidden md:flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#AAA398]">
-            <span>Drag, swipe or use ← → keys</span>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.02em] leading-none text-[#EFE9DE]">
+            Signature <span className="text-[#D9A441]">Drops.</span>
+          </h2>
 
           {onViewAll && (
             <button
               type="button"
               onClick={onViewAll}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#EFE9DE]/15 bg-[#EFE9DE]/[0.05] px-4 py-1.5 text-xs font-medium text-[#EFE9DE] hover:border-[#FF4D1C]/60 hover:bg-[#FF4D1C]/10 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#EFE9DE]/15 bg-[#EFE9DE]/[0.05] px-4 py-2 text-xs font-medium text-[#EFE9DE] hover:border-[#FF4D1C]/60 hover:bg-[#FF4D1C]/10 transition cursor-pointer"
             >
               <span>View all drops</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
