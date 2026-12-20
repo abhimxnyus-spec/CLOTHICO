@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, ShoppingBag, Check, ArrowUpRight } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ShoppingBag,
+  Check,
+  ArrowUpRight,
+  ArrowLeft,
+  RotateCw,
+  X,
+} from 'lucide-react';
 import {
   CLOTHICO_COLORS,
   getProductImages,
@@ -62,6 +72,9 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
   const [selectedColorId, setSelectedColorId] = useState<string>('');
   const [selectedSize, setSelectedSize] = useState<string>('L');
   const [added, setAdded] = useState(false);
+  const [inspectOpen, setInspectOpen] = useState(false);
+  const [inspectSide, setInspectSide] = useState<'front' | 'back'>('front');
+  const [inspectAdded, setInspectAdded] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -114,7 +127,23 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
         : activeProduct.sizes[0] ?? 'L'
     );
     setAdded(false);
+    setInspectAdded(false);
+    setInspectSide('front');
   }, [activeProduct, availableColors]);
+
+  useEffect(() => {
+    if (!inspectOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setInspectOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [inspectOpen]);
 
   useEffect(() => {
     return () => {
@@ -346,10 +375,31 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
 
   const handleAddClick = () => {
     if (!activeProduct || activeProduct.outOfStock) return;
+    if (added) {
+      onOpenProduct(activeProduct.id);
+      return;
+    }
     onAddToCart(activeProduct, selectedSize, activeColor);
     setAdded(true);
+    setInspectAdded(true);
     if (addedTimerRef.current) window.clearTimeout(addedTimerRef.current);
-    addedTimerRef.current = window.setTimeout(() => setAdded(false), 1200);
+  };
+
+  const handleInspectAdd = () => {
+    if (!activeProduct || activeProduct.outOfStock) return;
+    if (inspectAdded) {
+      setInspectOpen(false);
+      onOpenProduct(activeProduct.id);
+      return;
+    }
+    onAddToCart(activeProduct, selectedSize, activeColor);
+    setInspectAdded(true);
+    setAdded(true);
+  };
+
+  const openInspect = () => {
+    setInspectSide('front');
+    setInspectOpen(true);
   };
 
   if (!activeProduct) return null;
@@ -477,7 +527,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                       items.length
                     );
                     if (diff === 0) {
-                      onOpenProduct(product.id);
+                      openInspect();
                     } else {
                       goToSlide(idx);
                     }
@@ -542,7 +592,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
             <div className="flex items-baseline justify-between lg:justify-start lg:gap-4">
               <button
                 type="button"
-                onClick={() => onOpenProduct(activeProduct.id)}
+                onClick={openInspect}
                 className="text-left group cursor-pointer"
               >
                 <h3 className="font-[family-name:var(--font-display)] font-medium text-2xl sm:text-3xl tracking-[-0.02em] text-[#EFE9DE] group-hover:text-[#D9A441] transition line-clamp-1">
@@ -688,7 +738,8 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
               ) : added ? (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>Added</span>
+                  <span>Buy now</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
                 </>
               ) : (
                 <>
@@ -700,16 +751,241 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
 
             <button
               type="button"
-              onClick={() => onOpenProduct(activeProduct.id)}
-              aria-label={`View ${activeProduct.name} details`}
-              title="View full product page"
+              onClick={openInspect}
+              aria-label={`Inspect ${activeProduct.name}`}
+              title="Preview front & back"
               className="h-12 w-12 shrink-0 rounded-full border border-[#EFE9DE]/18 bg-[#EFE9DE]/[0.05] hover:border-[#D9A441]/70 hover:bg-[#D9A441]/10 text-[#EFE9DE] flex items-center justify-center transition cursor-pointer"
             >
-              <ArrowUpRight className="w-4 h-4" />
+              <RotateCw className="w-4 h-4" />
             </button>
           </div>
         </div>
       </div>
+
+      {/* Front/Back & Colorway Quick-Inspect Popup */}
+      <AnimatePresence>
+        {inspectOpen && activeProduct && (() => {
+          const imgs = getProductImages(activeProduct);
+          const frontImg = imgs[0] || activeProduct.image || '/images/hoodie-essential.jpg';
+          const backImg = imgs[1] || frontImg;
+          const hasSeparateBack = imgs.length > 1;
+          return (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setInspectOpen(false)}
+              className="fixed inset-0 z-50 bg-[#0c0b0a]/88 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${activeProduct.name} preview`}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                onClick={(e) => e.stopPropagation()}
+                className="relative w-full max-w-4xl my-auto flex flex-col gap-5 sm:gap-6"
+              >
+                {/* Top bar */}
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setInspectOpen(false)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1C1A18] border border-[#EFE9DE]/15 text-xs font-medium text-[#EFE9DE] hover:border-[#FF4D1C]/60 transition cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back to Showcase</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInspectOpen(false)}
+                    aria-label="Close preview"
+                    className="w-9 h-9 rounded-full bg-[#1C1A18] border border-[#EFE9DE]/15 flex items-center justify-center text-[#EFE9DE] hover:border-[#FF4D1C]/60 transition cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* 3D Flip Stage + Colorways */}
+                <div className="flex flex-col md:flex-row items-center justify-center gap-6 sm:gap-10">
+                  <div
+                    onClick={() => setInspectSide((s) => (s === 'front' ? 'back' : 'front'))}
+                    title="Tap to flip front / back"
+                    className="relative w-[270px] sm:w-[330px] aspect-[3/4] cursor-pointer [perspective:1200px]"
+                  >
+                    <motion.div
+                      animate={{ rotateY: inspectSide === 'back' ? 180 : 0 }}
+                      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                      className="relative w-full h-full [transform-style:preserve-3d]"
+                    >
+                      {/* Front Face */}
+                      <div className="absolute inset-0 [backface-visibility:hidden] rounded-2xl overflow-hidden bg-[#1C1A18] border border-[#EFE9DE]/15 shadow-[0_28px_60px_rgba(0,0,0,0.65)]">
+                        <img
+                          src={frontImg}
+                          alt={`${activeProduct.name} front`}
+                          className="w-full h-full object-cover object-top"
+                        />
+                        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#EFE9DE]">
+                          Front View
+                        </span>
+                      </div>
+
+                      {/* Back Face */}
+                      <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] rounded-2xl overflow-hidden bg-[#1C1A18] border border-[#EFE9DE]/15 shadow-[0_28px_60px_rgba(0,0,0,0.65)]">
+                        <img
+                          src={backImg}
+                          alt={`${activeProduct.name} back`}
+                          className="w-full h-full object-cover object-top"
+                        />
+                        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#12110F]/80 border border-[#EFE9DE]/12 text-[10px] font-semibold uppercase tracking-wider text-[#FF4D1C]">
+                          {hasSeparateBack ? 'Back View' : 'Studio View'}
+                        </span>
+                      </div>
+                    </motion.div>
+                  </div>
+
+                  {/* Hanging Colorway Swatch Tags */}
+                  {availableColors.length > 0 && (
+                    <div className="flex flex-col items-center gap-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A847A]">
+                        Colorways · <span className="text-[#EFE9DE]">{activeColor.name}</span>
+                      </span>
+                      <div className="flex md:flex-col items-center gap-3.5 px-4 py-3 md:py-5 rounded-2xl bg-[#1C1A18]/85 border border-[#EFE9DE]/12">
+                        {availableColors.map((col, idx) => {
+                          const isActive = col.id === activeColor.id;
+                          return (
+                            <button
+                              key={col.id}
+                              type="button"
+                              onClick={() => setSelectedColorId(col.id)}
+                              title={col.name}
+                              className={`relative w-10 h-14 rounded-lg border flex flex-col items-center justify-between py-2 transition-all cursor-pointer shadow-lg ${
+                                isActive
+                                  ? 'scale-105 border-[#FF4D1C] ring-2 ring-[#FF4D1C]/40 -translate-y-0.5'
+                                  : 'border-[#EFE9DE]/20 hover:-translate-y-0.5'
+                              }`}
+                              style={{ backgroundColor: col.hex }}
+                            >
+                              <span className="w-2 h-2 rounded-full bg-[#161513] border border-white/25" />
+                              <span
+                                className={`text-[9px] font-bold ${
+                                  col.textContrast === 'dark' ? 'text-[#12110F]' : 'text-[#F5F2ED]'
+                                }`}
+                              >
+                                0{idx + 1}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom Popup Control Panel */}
+                <div className="rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/12 p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-[family-name:var(--font-display)] text-lg sm:text-xl font-semibold text-[#F5F2ED]">
+                        {activeProduct.name}
+                      </h3>
+                      <p className="text-sm font-bold text-[#FF4D1C] tabular-nums mt-0.5">
+                        ₹{activeProduct.price.toLocaleString('en-IN')} · {activeProduct.gsm}
+                      </p>
+                    </div>
+
+                    {/* Segmented Front | Back Toggle */}
+                    <div className="inline-flex items-center p-1 rounded-full bg-[#12110F] border border-[#EFE9DE]/10 self-start sm:self-center">
+                      <button
+                        type="button"
+                        onClick={() => setInspectSide('front')}
+                        className={`px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                          inspectSide === 'front'
+                            ? 'bg-[#EFE9DE] text-[#12110F]'
+                            : 'text-[#8A847A] hover:text-[#EFE9DE]'
+                        }`}
+                      >
+                        Front
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInspectSide('back')}
+                        className={`inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                          inspectSide === 'back'
+                            ? 'bg-[#EFE9DE] text-[#12110F]'
+                            : 'text-[#8A847A] hover:text-[#EFE9DE]'
+                        }`}
+                      >
+                        <RotateCw className="w-3 h-3" />
+                        <span>Back</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-[#EFE9DE]/8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    {/* Size Pills */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {activeProduct.sizes.map((sz) => {
+                        const active = selectedSize === sz;
+                        return (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => {
+                              setSelectedSize(sz);
+                              setInspectAdded(false);
+                              setAdded(false);
+                            }}
+                            className={`min-w-[40px] h-9 px-2.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                              active
+                                ? 'bg-[#F5F2ED] text-[#12110F] border-[#F5F2ED]'
+                                : 'bg-[#161513] text-[#AAA398] border-[#EFE9DE]/12 hover:border-[#EFE9DE]/35'
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Add to bag -> Buy now on 2nd click */}
+                    <button
+                      type="button"
+                      onClick={handleInspectAdd}
+                      disabled={Boolean(activeProduct.outOfStock)}
+                      className={`h-11 px-6 rounded-full text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition ${
+                        activeProduct.outOfStock
+                          ? 'bg-[#262421] text-[#8A847A] cursor-not-allowed'
+                          : inspectAdded
+                            ? 'bg-[#34D399] hover:bg-[#2ec48d] text-[#12110F] cursor-pointer'
+                            : 'bg-[#FF4D1C] hover:bg-[#e54317] text-[#F5F2ED] cursor-pointer'
+                      }`}
+                    >
+                      {activeProduct.outOfStock ? (
+                        <span>Out of stock</span>
+                      ) : inspectAdded ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>Added · Buy now</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingBag className="w-4 h-4" />
+                          <span>Add to bag</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
     </section>
   );
 };
