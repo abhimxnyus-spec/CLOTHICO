@@ -520,22 +520,6 @@ export function App() {
               <Hero onNavigate={navigate} />
               <DropMarquee />
               <CinematicReveal>
-                <Suspense
-                  fallback={
-                    <div className="py-20 text-center text-xs text-[#AAA398]">
-                      Loading 3D Archive Rack...
-                    </div>
-                  }
-                >
-                  <ArchiveRackPage
-                    embedded
-                    onAddToCart={handleAddToCart}
-                    onCustomizeProduct={handleCustomizeProduct}
-                    onOpenProduct={(id) => navigate(`/product/${id}`)}
-                  />
-                </Suspense>
-              </CinematicReveal>
-              <CinematicReveal delay={0.04}>
                 <ShowcaseCarousel
                   products={liveProducts}
                   onAddToCart={handleAddToCart}
