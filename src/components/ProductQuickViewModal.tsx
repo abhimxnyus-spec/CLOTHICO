@@ -75,12 +75,15 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
       initialColor && cols.some((c) => c.id === initialColor.id)
         ? initialColor
         : null;
-    setSelectedColor(safeInitial ?? cols[0] ?? CLOTHICO_COLORS[0]);
+    const resolvedColor = safeInitial ?? cols[0] ?? CLOTHICO_COLORS[0];
+    setSelectedColor(resolvedColor);
     setSelectedSize(product.sizes.includes('L') ? 'L' : product.sizes[0]);
     setAdded(false);
     setIsSaved(getWishlistIds().includes(product.id));
     setNotifySaved(false);
-    setActiveImageIdx(0);
+    const mappedUrl = product.colorImages?.[resolvedColor.id];
+    const mappedIdx = mappedUrl ? getProductImages(product).indexOf(mappedUrl) : -1;
+    setActiveImageIdx(mappedIdx >= 0 ? mappedIdx : 0);
   }, [product, initialColor]);
 
   useEffect(() => {
@@ -282,7 +285,14 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                               key={col.id}
                               type="button"
                               disabled={isDisabled}
-                              onClick={() => setSelectedColor(col)}
+                              onClick={() => {
+                                setSelectedColor(col);
+                                const mappedUrl = product.colorImages?.[col.id];
+                                if (mappedUrl) {
+                                  const idx = galleryImages.indexOf(mappedUrl);
+                                  if (idx >= 0) setActiveImageIdx(idx);
+                                }
+                              }}
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-[11px] font-[family-name:var(--font-mono)] transition-colors ${
                                 isDisabled
                                   ? 'opacity-45 cursor-not-allowed bg-[#161513] border-[#EFE9DE]/8 text-[#8A847A]'

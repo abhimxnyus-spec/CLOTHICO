@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   getStoredProducts,
+  getProductImageForColor,
   CLOTHICO_COLORS,
   PRINT_THEMES,
   type Product,
@@ -252,7 +253,7 @@ export const CustomStudio: React.FC<CustomStudioProps> = ({
                   className="w-72 h-80 sm:w-80 sm:h-92 my-6"
                 >
                   <RealGarmentPreview
-                    image={selectedProduct.image}
+                    image={getProductImageForColor(selectedProduct, selectedColor.id).url || selectedProduct.image}
                     alt={selectedProduct.name}
                     garmentType={selectedProduct.garmentType}
                     color={selectedColor}

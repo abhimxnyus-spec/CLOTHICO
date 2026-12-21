@@ -11,6 +11,7 @@ import {
 import {
   getStoredProducts,
   getProductImages,
+  getProductImageForColor,
   CLOTHICO_COLORS,
   type Product,
   type ColorOption,
@@ -126,7 +127,8 @@ export const ArchiveRackPage: React.FC<ArchiveRackPageProps> = ({
   }, [selectedProduct]);
 
   const activeImages = selectedProduct ? getProductImages(selectedProduct) : [];
-  const frontImg = activeImages[0] || selectedProduct?.image || '/images/hoodie-essential.jpg';
+  const colorMatch = getProductImageForColor(selectedProduct, selectedColor.id);
+  const frontImg = colorMatch.url || activeImages[0] || selectedProduct?.image || '/images/hoodie-essential.jpg';
   const backImg = activeImages[1] || frontImg;
   const hasSeparateBack = activeImages.length > 1;
   const selectedStock = selectedProduct
