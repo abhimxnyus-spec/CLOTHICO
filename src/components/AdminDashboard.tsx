@@ -54,6 +54,7 @@ import {
   isStrictAdmin,
 } from '../utils/security';
 import { apiFetch } from '../utils/api';
+import { detectDominantGarmentColor } from '../utils/colorDetect';
 import {
   PRODUCTS,
   CLOTHICO_COLORS,
@@ -103,29 +104,44 @@ function assignColorToPhoto(
 const PhotoColorSelect: React.FC<{
   imgUrl: string;
   colorImages: Record<string, string>;
+  sampledMeta?: { sampledHex: string; confidence: number; colorName: string };
   onChange: (nextColorId: string) => void;
-}> = ({ imgUrl, colorImages, onChange }) => {
+}> = ({ imgUrl, colorImages, sampledMeta, onChange }) => {
   const assignedId = getColorForPhoto(colorImages, imgUrl);
   const assignedColor = CLOTHICO_COLORS.find((c) => c.id === assignedId);
   return (
-    <div className="mt-1 flex items-center gap-1 w-full">
-      <span
-        className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
-        style={{ backgroundColor: assignedColor?.hex ?? 'transparent' }}
-      />
-      <select
-        aria-label="Select color for this photo"
-        value={assignedId}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full min-w-0 px-1 py-0.5 text-[10px] font-[family-name:var(--font-mono)] bg-[#161513] border border-[#EFE9DE]/15 rounded text-[#EFE9DE] outline-none cursor-pointer focus:border-[#FF4D1C]"
-      >
-        <option value="">No color</option>
-        {CLOTHICO_COLORS.map((col) => (
-          <option key={col.id} value={col.id}>
-            {col.name}
-          </option>
-        ))}
-      </select>
+    <div className="mt-1 space-y-1 w-full">
+      <div className="flex items-center gap-1 w-full">
+        <span
+          className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
+          style={{ backgroundColor: assignedColor?.hex ?? 'transparent' }}
+        />
+        <select
+          aria-label="Select color for this photo"
+          value={assignedId}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full min-w-0 px-1 py-0.5 text-[10px] font-[family-name:var(--font-mono)] bg-[#161513] border border-[#EFE9DE]/15 rounded text-[#EFE9DE] outline-none cursor-pointer focus:border-[#FF4D1C]"
+        >
+          <option value="">No color</option>
+          {CLOTHICO_COLORS.map((col) => (
+            <option key={col.id} value={col.id}>
+              {col.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {sampledMeta && (
+        <div className="flex items-center gap-1 text-[9px] font-[family-name:var(--font-mono)] text-[#AAA398] truncate">
+          <span
+            className="w-2 h-2 rounded-full border border-white/20 shrink-0"
+            style={{ backgroundColor: sampledMeta.sampledHex }}
+            title={`Sampled fabric color: ${sampledMeta.sampledHex}`}
+          />
+          <span className="truncate">
+            Auto: {sampledMeta.colorName} ({Math.round(sampledMeta.confidence * 100)}%)
+          </span>
+        </div>
+      )}
     </div>
   );
 };
@@ -550,6 +566,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [newImageUrl, setNewImageUrl] = useState('');
   const [newImages, setNewImages] = useState<string[]>([]);
   const [newColorImages, setNewColorImages] = useState<Record<string, string>>({});
+  const [newDetectedMeta, setNewDetectedMeta] = useState<
+    Record<string, { sampledHex: string; confidence: number; colorName: string }>
+  >({});
+  const [isDetectingNew, setIsDetectingNew] = useState(false);
   const [newDesc, setNewDesc] = useState('');
   const [newPhotoFiles, setNewPhotoFiles] = useState<FileItem[]>([]);
 
@@ -565,6 +585,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [editImage, setEditImage] = useState('');
   const [editImages, setEditImages] = useState<string[]>([]);
   const [editColorImages, setEditColorImages] = useState<Record<string, string>>({});
+  const [editDetectedMeta, setEditDetectedMeta] = useState<
+    Record<string, { sampledHex: string; confidence: number; colorName: string }>
+  >({});
+  const [isDetectingEdit, setIsDetectingEdit] = useState(false);
   const [editDesc, setEditDesc] = useState('');
   const [editSizes, setEditSizes] = useState<string[]>([]);
   const [editColors, setEditColors] = useState<string[]>([]);
@@ -979,6 +1003,98 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return compressed;
   };
 
+  const runAutoDetectColors = async (
+    urls: string[],
+    target: 'new' | 'edit',
+    overwriteExisting = false
+  ) => {
+    if (!urls.length) return;
+    if (target === 'new') setIsDetectingNew(true);
+    else setIsDetectingEdit(true);
+
+    try {
+      const results: Array<{
+        url: string;
+        colorId: string;
+        colorName: string;
+        sampledHex: string;
+        confidence: number;
+      }> = [];
+
+      for (const url of urls) {
+        const detected = await detectDominantGarmentColor(url);
+        if (!detected) continue;
+        results.push({
+          url,
+          colorId: detected.color.id,
+          colorName: detected.color.name,
+          sampledHex: detected.sampledHex,
+          confidence: detected.confidence,
+        });
+      }
+
+      if (results.length === 0) {
+        showToast('Could not auto-detect colors from these photos');
+        return;
+      }
+
+      const applyResults = (
+        prevMap: Record<string, string>,
+        prevColors: string[]
+      ): { nextMap: Record<string, string>; nextColors: string[] } => {
+        const nextMap = overwriteExisting ? {} : { ...prevMap };
+        const nextColors = [...prevColors];
+        for (const r of results) {
+          // Keep the first (usually front) photo per detected color.
+          if (!nextMap[r.colorId]) {
+            nextMap[r.colorId] = r.url;
+          }
+          if (!nextColors.includes(r.colorId)) {
+            nextColors.push(r.colorId);
+          }
+        }
+        return { nextMap, nextColors };
+      };
+
+      const metaPatch: Record<string, { sampledHex: string; confidence: number; colorName: string }> = {};
+      for (const r of results) {
+        metaPatch[r.url] = {
+          sampledHex: r.sampledHex,
+          confidence: r.confidence,
+          colorName: r.colorName,
+        };
+      }
+
+      if (target === 'new') {
+        setNewDetectedMeta((prev) => ({ ...prev, ...metaPatch }));
+        setNewColorImages((prevMap) => {
+          const { nextMap } = applyResults(prevMap, newColors);
+          return nextMap;
+        });
+        setNewColors((prevColors) => {
+          const { nextColors } = applyResults(newColorImages, prevColors);
+          return nextColors;
+        });
+      } else {
+        setEditDetectedMeta((prev) => ({ ...prev, ...metaPatch }));
+        setEditColorImages((prevMap) => {
+          const { nextMap } = applyResults(prevMap, editColors);
+          return nextMap;
+        });
+        setEditColors((prevColors) => {
+          const { nextColors } = applyResults(editColorImages, prevColors);
+          return nextColors;
+        });
+      }
+
+      const uniqueNames = Array.from(new Set(results.map((r) => r.colorName)));
+      showToast(`Auto-detected: ${uniqueNames.join(', ')}`);
+    } finally {
+      if (target === 'new') setIsDetectingNew(false);
+      else setIsDetectingEdit(false);
+    }
+  };
+
   const handleProductPhotoUpload = async (incoming: File[]) => {
     if (!incoming.length) return;
     const batch = incoming.slice(0, Math.max(1, 8 - newImages.length));
@@ -1022,9 +1138,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setNewImageUrl((prev) => prev || addedUrls[0]);
       showToast(
         addedUrls.length === 1
-          ? 'Photo added to gallery'
-          : `${addedUrls.length} photos added to gallery`
+          ? 'Photo added — detecting color...'
+          : `${addedUrls.length} photos added — detecting colors...`
       );
+      void runAutoDetectColors(addedUrls, 'new', false);
     }
   };
 
@@ -1087,6 +1204,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setNewImageUrl('');
     setNewImages([]);
     setNewColorImages({});
+    setNewDetectedMeta({});
     setNewDesc('');
     setNewPhotoFiles([]);
     setNewColors(['obsidian', 'cream']);
@@ -1189,6 +1307,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setEditImage(p.image ?? '');
     setEditImages(getProductImages(p));
     setEditColorImages(p.colorImages ? { ...p.colorImages } : {});
+    setEditDetectedMeta({});
     setEditDesc(p.description);
     setEditSizes(p.sizes);
     setEditColors(p.colors);
@@ -1356,9 +1475,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         setModalImageSizeKb(totalKb > 0 ? totalKb : null);
         showToast(
           uploadedUrls.length === 1
-            ? '1 photo uploaded to product gallery'
-            : `${uploadedUrls.length} photos uploaded to product gallery`
+            ? '1 photo uploaded — detecting color...'
+            : `${uploadedUrls.length} photos uploaded — detecting colors...`
         );
+        void runAutoDetectColors(uploadedUrls, 'edit', false);
       } else {
         setModalImageProgress(0);
         showToast('No valid images were uploaded');
@@ -2593,9 +2713,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 {newImages.length > 0 && (
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-[#AAA398]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#AAA398]">
                       <span>Uploaded gallery ({newImages.length}/8)</span>
-                      <span className="text-[#8A847A]">Click photo for cover · Pick color below</span>
+                      <button
+                        type="button"
+                        disabled={isDetectingNew}
+                        onClick={() => void runAutoDetectColors(newImages, 'new', true)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FF4D1C]/15 hover:bg-[#FF4D1C]/25 border border-[#FF4D1C]/40 text-[#FF4D1C] text-[10px] font-medium cursor-pointer disabled:opacity-50"
+                      >
+                        <span>{isDetectingNew ? 'Detecting...' : 'Auto-Detect Colors'}</span>
+                      </button>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       {newImages.map((imgUrl, idx) => (
@@ -2641,6 +2768,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <PhotoColorSelect
                             imgUrl={imgUrl}
                             colorImages={newColorImages}
+                            sampledMeta={newDetectedMeta[imgUrl]}
                             onChange={(nextColorId) => {
                               setNewColorImages((prev) => assignColorToPhoto(prev, imgUrl, nextColorId));
                               if (nextColorId) {
@@ -4050,7 +4178,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </label>
                   </div>
                   {editImages.length > 0 && (
-                    <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="mt-2.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-[family-name:var(--font-mono)] text-[#8A847A]">
+                          Click photo for cover · Color auto-detected below
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isDetectingEdit}
+                          onClick={() => void runAutoDetectColors(editImages, 'edit', true)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FF4D1C]/15 hover:bg-[#FF4D1C]/25 border border-[#FF4D1C]/40 text-[#FF4D1C] text-[10px] font-medium cursor-pointer disabled:opacity-50"
+                        >
+                          <span>{isDetectingEdit ? 'Detecting...' : 'Auto-Detect Colors'}</span>
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       {editImages.map((imgUrl, idx) => (
                         <div
                           key={`${imgUrl.slice(0, 32)}-${idx}`}
@@ -4095,6 +4237,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <PhotoColorSelect
                             imgUrl={imgUrl}
                             colorImages={editColorImages}
+                            sampledMeta={editDetectedMeta[imgUrl]}
                             onChange={(nextColorId) => {
                               setEditColorImages((prev) => assignColorToPhoto(prev, imgUrl, nextColorId));
                               if (nextColorId) {
@@ -4106,6 +4249,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           />
                         </div>
                       ))}
+                      </div>
                     </div>
                   )}
                   {(modalImageUploading || modalImageProgress > 0) && (
