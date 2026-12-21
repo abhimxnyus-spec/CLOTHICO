@@ -156,18 +156,18 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
       </motion.div>
 
       <div className="mx-auto w-full max-w-7xl px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
           {/* LEFT: Editorial Copy & Actions */}
           <motion.div
             variants={contentContainer}
             initial="hidden"
             animate="visible"
-            className="lg:col-span-6"
+            className="lg:col-span-6 flex flex-col"
           >
             {/* Top Eyebrow Pills */}
             <motion.div
               variants={contentItem}
-              className="flex flex-wrap items-center gap-2 mb-6"
+              className="flex flex-wrap items-center gap-2 min-h-[34px] mb-6"
             >
               <span className="inline-flex items-center gap-2 rounded-full border border-[#F7F4EB]/14 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-medium tracking-[0.08em] text-[#D9D2C5]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1A]" />
@@ -193,7 +193,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             {/* Concise Subcopy */}
             <motion.p
               variants={contentItem}
-              className="mt-5 max-w-[500px] text-base leading-[1.6] text-[#F7F4EB]/82"
+              className="mt-5 mb-8 max-w-[500px] text-base leading-[1.6] text-[#F7F4EB]/82"
             >
               400–450 GSM German cotton hoodies, double zippers, boxy acid-wash blanks &amp; custom Dogra / Mahakal prints made to order.
             </motion.p>
@@ -201,7 +201,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             {/* Hoodie Feature Card */}
             <motion.div
               variants={contentItem}
-              className="mt-8 max-w-[600px] rounded-2xl border border-[rgba(196,110,74,0.35)] bg-[rgba(28,21,18,0.88)] sm:bg-[rgba(28,21,18,0.72)] sm:backdrop-blur-md p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5"
+              className="lg:mt-auto max-w-[600px] rounded-2xl border border-[rgba(196,110,74,0.35)] bg-[rgba(28,21,18,0.88)] sm:bg-[rgba(28,21,18,0.72)] sm:backdrop-blur-md p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5"
             >
               <a
                 href="/drops"
@@ -276,9 +276,9 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.15, ease: EASE }}
-            className="lg:col-span-6"
+            className="lg:col-span-6 flex flex-col"
           >
-            <div className="flex items-center justify-end mb-3">
+            <div className="flex items-center justify-end min-h-[34px] mb-3 lg:mb-6">
               <button
                 type="button"
                 onClick={() => setShowFeatureProcess(true)}
@@ -296,8 +296,8 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
                 />
               </button>
             </div>
-            <div className="relative rounded-[20px] bg-[#12110F] border border-[#EFE9DE]/10 overflow-hidden">
-              <div className="relative aspect-[4/4.3] sm:aspect-[4/4] w-full overflow-hidden">
+            <div className="relative flex-1 rounded-[20px] bg-[#12110F] border border-[#EFE9DE]/10 overflow-hidden">
+              <div className="relative aspect-[4/4.3] sm:aspect-[4/4] lg:aspect-auto lg:h-full lg:min-h-[440px] w-full overflow-hidden">
                 {slides.map((slide, idx) => {
                   const isActive = idx === safeIndex;
                   return (
