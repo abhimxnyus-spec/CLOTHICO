@@ -78,6 +78,58 @@ import {
 
 const ORDERS_KEY = 'clothico_orders_v1';
 const FEATURED_KEY = 'clothico_featured_v1';
+function getColorForPhoto(map: Record<string, string>, imgUrl: string): string {
+  for (const [colorId, url] of Object.entries(map)) {
+    if (url === imgUrl) return colorId;
+  }
+  return '';
+}
+
+function assignColorToPhoto(
+  map: Record<string, string>,
+  imgUrl: string,
+  nextColorId: string
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const [cid, url] of Object.entries(map)) {
+    if (url !== imgUrl) next[cid] = url;
+  }
+  if (nextColorId) {
+    next[nextColorId] = imgUrl;
+  }
+  return next;
+}
+
+const PhotoColorSelect: React.FC<{
+  imgUrl: string;
+  colorImages: Record<string, string>;
+  onChange: (nextColorId: string) => void;
+}> = ({ imgUrl, colorImages, onChange }) => {
+  const assignedId = getColorForPhoto(colorImages, imgUrl);
+  const assignedColor = CLOTHICO_COLORS.find((c) => c.id === assignedId);
+  return (
+    <div className="mt-1 flex items-center gap-1 w-full">
+      <span
+        className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
+        style={{ backgroundColor: assignedColor?.hex ?? 'transparent' }}
+      />
+      <select
+        aria-label="Select color for this photo"
+        value={assignedId}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full min-w-0 px-1 py-0.5 text-[10px] font-[family-name:var(--font-mono)] bg-[#161513] border border-[#EFE9DE]/15 rounded text-[#EFE9DE] outline-none cursor-pointer focus:border-[#FF4D1C]"
+      >
+        <option value="">No color</option>
+        {CLOTHICO_COLORS.map((col) => (
+          <option key={col.id} value={col.id}>
+            {col.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+};
+
 const USERS_KEY = 'clothico_users_v1';
 
 function sanitizeColorImages(
@@ -2543,44 +2595,61 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-[11px] font-mono text-[#AAA398]">
                       <span>Uploaded gallery ({newImages.length}/8)</span>
-                      <span className="text-[#8A847A]">Click a photo to set as cover</span>
+                      <span className="text-[#8A847A]">Click photo for cover · Pick color below</span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       {newImages.map((imgUrl, idx) => (
                         <div
                           key={`${imgUrl.slice(0, 32)}-${idx}`}
-                          className={`relative group w-16 h-16 rounded-lg overflow-hidden border bg-[#12110F] ${
-                            idx === 0 ? 'border-[#FF4D1C] ring-1 ring-[#FF4D1C]' : 'border-[#EFE9DE]/15'
-                          }`}
+                          className="flex flex-col"
                         >
-                          <img
-                            src={imgUrl}
-                            alt={`Product photo ${idx + 1}`}
-                            onClick={() => {
-                              setNewImages((prev) => [imgUrl, ...prev.filter((_, i) => i !== idx)]);
-                              setNewImageUrl(imgUrl);
-                            }}
-                            className="w-full h-full object-cover cursor-pointer"
-                          />
-                          {idx === 0 && (
-                            <span className="absolute bottom-0 inset-x-0 bg-[#FF4D1C] text-[#12110F] text-[9px] font-mono font-semibold text-center leading-tight py-0.5">
-                              Cover
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            aria-label="Remove photo"
-                            onClick={() => {
-                              setNewImages((prev) => {
-                                const next = prev.filter((_, i) => i !== idx);
-                                setNewImageUrl(next[0] ?? '');
-                                return next;
-                              });
-                            }}
-                            className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-[#EFE9DE] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          <div
+                            className={`relative group w-full aspect-square rounded-lg overflow-hidden border bg-[#12110F] ${
+                              idx === 0 ? 'border-[#FF4D1C] ring-1 ring-[#FF4D1C]' : 'border-[#EFE9DE]/15'
+                            }`}
                           >
-                            <X className="w-3 h-3" />
-                          </button>
+                            <img
+                              src={imgUrl}
+                              alt={`Product photo ${idx + 1}`}
+                              onClick={() => {
+                                setNewImages((prev) => [imgUrl, ...prev.filter((_, i) => i !== idx)]);
+                                setNewImageUrl(imgUrl);
+                              }}
+                              className="w-full h-full object-cover cursor-pointer"
+                            />
+                            {idx === 0 && (
+                              <span className="absolute bottom-0 inset-x-0 bg-[#FF4D1C] text-[#12110F] text-[9px] font-mono font-semibold text-center leading-tight py-0.5">
+                                Cover
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              aria-label="Remove photo"
+                              onClick={() => {
+                                setNewImages((prev) => {
+                                  const next = prev.filter((_, i) => i !== idx);
+                                  setNewImageUrl(next[0] ?? '');
+                                  return next;
+                                });
+                                setNewColorImages((prev) => assignColorToPhoto(prev, imgUrl, ''));
+                              }}
+                              className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-[#EFE9DE] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                          <PhotoColorSelect
+                            imgUrl={imgUrl}
+                            colorImages={newColorImages}
+                            onChange={(nextColorId) => {
+                              setNewColorImages((prev) => assignColorToPhoto(prev, imgUrl, nextColorId));
+                              if (nextColorId) {
+                                setNewColors((prev) =>
+                                  prev.includes(nextColorId) ? prev : [...prev, nextColorId]
+                                );
+                              }
+                            }}
+                          />
                         </div>
                       ))}
                     </div>
@@ -3981,43 +4050,60 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </label>
                   </div>
                   {editImages.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-2">
+                    <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       {editImages.map((imgUrl, idx) => (
                         <div
                           key={`${imgUrl.slice(0, 32)}-${idx}`}
-                          className={`relative group w-14 h-14 rounded-lg overflow-hidden border bg-[#12110F] ${
-                            idx === 0 ? 'border-[#FF4D1C] ring-1 ring-[#FF4D1C]' : 'border-[#EFE9DE]/15'
-                          }`}
+                          className="flex flex-col"
                         >
-                          <img
-                            src={imgUrl}
-                            alt={`Product ${idx + 1}`}
-                            onClick={() => {
-                              setEditImages((prev) => [imgUrl, ...prev.filter((_, i) => i !== idx)]);
-                              setEditImage(imgUrl);
-                            }}
-                            title="Click to set as cover photo"
-                            className="w-full h-full object-cover cursor-pointer"
-                          />
-                          {idx === 0 && (
-                            <span className="absolute bottom-0 inset-x-0 bg-[#FF4D1C] text-[#12110F] text-[8px] font-mono font-semibold text-center leading-tight py-0.5">
-                              Cover
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            aria-label="Remove photo"
-                            onClick={() => {
-                              setEditImages((prev) => {
-                                const next = prev.filter((_, i) => i !== idx);
-                                if (editImage === imgUrl) setEditImage(next[0] ?? '');
-                                return next;
-                              });
-                            }}
-                            className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/80 text-[#EFE9DE] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          <div
+                            className={`relative group w-full aspect-square rounded-lg overflow-hidden border bg-[#12110F] ${
+                              idx === 0 ? 'border-[#FF4D1C] ring-1 ring-[#FF4D1C]' : 'border-[#EFE9DE]/15'
+                            }`}
                           >
-                            <X className="w-2.5 h-2.5" />
-                          </button>
+                            <img
+                              src={imgUrl}
+                              alt={`Product ${idx + 1}`}
+                              onClick={() => {
+                                setEditImages((prev) => [imgUrl, ...prev.filter((_, i) => i !== idx)]);
+                                setEditImage(imgUrl);
+                              }}
+                              title="Click to set as cover photo"
+                              className="w-full h-full object-cover cursor-pointer"
+                            />
+                            {idx === 0 && (
+                              <span className="absolute bottom-0 inset-x-0 bg-[#FF4D1C] text-[#12110F] text-[8px] font-mono font-semibold text-center leading-tight py-0.5">
+                                Cover
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              aria-label="Remove photo"
+                              onClick={() => {
+                                setEditImages((prev) => {
+                                  const next = prev.filter((_, i) => i !== idx);
+                                  if (editImage === imgUrl) setEditImage(next[0] ?? '');
+                                  return next;
+                                });
+                                setEditColorImages((prev) => assignColorToPhoto(prev, imgUrl, ''));
+                              }}
+                              className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/80 text-[#EFE9DE] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            >
+                              <X className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
+                          <PhotoColorSelect
+                            imgUrl={imgUrl}
+                            colorImages={editColorImages}
+                            onChange={(nextColorId) => {
+                              setEditColorImages((prev) => assignColorToPhoto(prev, imgUrl, nextColorId));
+                              if (nextColorId) {
+                                setEditColors((prev) =>
+                                  prev.includes(nextColorId) ? prev : [...prev, nextColorId]
+                                );
+                              }
+                            }}
+                          />
                         </div>
                       ))}
                     </div>
