@@ -270,9 +270,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     const cols = product.colors
       .map((id) => CLOTHICO_COLORS.find((c) => c.id === id))
       .filter((c): c is ColorOption => Boolean(c));
-    setSelectedColor(cols[0] ?? CLOTHICO_COLORS[0]);
+    const defaultCol = cols[0] ?? CLOTHICO_COLORS[0];
+    setSelectedColor(defaultCol);
     setSelectedSize(product.sizes.includes('L') ? 'L' : product.sizes[0]);
     setIsSaved(getWishlistIds().includes(product.id));
+    const mappedUrl = product.colorImages?.[defaultCol.id];
+    const mappedIdx = mappedUrl ? getProductImages(product).indexOf(mappedUrl) : -1;
+    setActiveImageIdx(mappedIdx >= 0 ? mappedIdx : 0);
   }, [productId]);
 
   if (!product) {
@@ -373,7 +377,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   const currentSrc = galleryImages[activeImageIdx] || product.image || '/images/hoodie-essential.jpg';
                   const isExactMatch = product.colorImages?.[selectedColor.id] === currentSrc;
                   const isDefaultColor = selectedColor.id === availableColors[0]?.id;
-                  const tintOverlay = getColorPreviewOverlay(selectedColor, isDefaultColor, isExactMatch);
+                  const selectedColorHasPhoto = Boolean(product.colorImages?.[selectedColor.id]);
+                  const tintOverlay = selectedColorHasPhoto
+                    ? null
+                    : getColorPreviewOverlay(selectedColor, isDefaultColor, isExactMatch);
                   return (
                     <>
                       <ImageMagnifier

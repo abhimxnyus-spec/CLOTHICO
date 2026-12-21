@@ -80,6 +80,120 @@ const ORDERS_KEY = 'clothico_orders_v1';
 const FEATURED_KEY = 'clothico_featured_v1';
 const USERS_KEY = 'clothico_users_v1';
 
+function sanitizeColorImages(
+  map: Record<string, string>,
+  colors: string[],
+  gallery: string[]
+): Record<string, string> | undefined {
+  const allowedColors = new Set(colors);
+  const allowedUrls = new Set(gallery);
+  const cleaned: Record<string, string> = {};
+  for (const [colorId, url] of Object.entries(map)) {
+    const trimmed = url?.trim();
+    if (trimmed && allowedColors.has(colorId) && allowedUrls.has(trimmed) && isSafeImageSrc(trimmed)) {
+      cleaned[colorId] = trimmed;
+    }
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
+
+const ColorImageMapper: React.FC<{
+  colors: string[];
+  gallery: string[];
+  colorImages: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+}> = ({ colors, gallery, colorImages, onChange }) => {
+  if (colors.length < 2 || gallery.length === 0) return null;
+  const unmappedCount = colors.filter((id) => !colorImages[id] || !gallery.includes(colorImages[id])).length;
+  return (
+    <div className="rounded-xl border border-[#EFE9DE]/12 bg-[#161513] p-3 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-medium text-[#EFE9DE]">
+          Link Photo to Each Color
+        </span>
+        {unmappedCount > 0 ? (
+          <span className="text-[11px] font-[family-name:var(--font-mono)] text-[#D9A441]">
+            {unmappedCount} color{unmappedCount > 1 ? 's' : ''} unmapped (tint fallback)
+          </span>
+        ) : (
+          <span className="text-[11px] font-[family-name:var(--font-mono)] text-[#4CC38A]">
+            All colors mapped ✓
+          </span>
+        )}
+      </div>
+      <div className="space-y-2">
+        {colors.map((colorId) => {
+          const col = CLOTHICO_COLORS.find((c) => c.id === colorId);
+          if (!col) return null;
+          const selectedUrl = colorImages[colorId] && gallery.includes(colorImages[colorId])
+            ? colorImages[colorId]
+            : '';
+          return (
+            <div
+              key={colorId}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#1C1A18] border border-[#EFE9DE]/8 px-2.5 py-2"
+            >
+              <div className="flex items-center gap-2 min-w-[130px]">
+                <span
+                  className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                  style={{ backgroundColor: col.hex }}
+                />
+                <span className="text-xs text-[#EFE9DE]">{col.name}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {gallery.map((imgUrl, idx) => {
+                  const isActive = selectedUrl === imgUrl;
+                  return (
+                    <button
+                      key={`${colorId}-${idx}`}
+                      type="button"
+                      title={`Assign photo ${idx + 1} to ${col.name}`}
+                      onClick={() => {
+                        const next = { ...colorImages };
+                        if (isActive) {
+                          delete next[colorId];
+                        } else {
+                          next[colorId] = imgUrl;
+                        }
+                        onChange(next);
+                      }}
+                      className={`relative w-9 h-9 rounded-md overflow-hidden border transition cursor-pointer bg-[#12110F] ${
+                        isActive
+                          ? 'border-[#FF4D1C] ring-2 ring-[#FF4D1C]/50 scale-105'
+                          : 'border-[#EFE9DE]/15 opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={imgUrl} alt={`${col.name} option ${idx + 1}`} className="w-full h-full object-cover" />
+                      {isActive && (
+                        <span className="absolute inset-0 bg-black/35 flex items-center justify-center">
+                          <Check className="w-3.5 h-3.5 text-[#FF4D1C]" strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                {selectedUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...colorImages };
+                      delete next[colorId];
+                      onChange(next);
+                    }}
+                    className="ml-1 text-[10px] font-[family-name:var(--font-mono)] text-[#8A847A] hover:text-[#EFE9DE] cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 export type OrderStatus = 'Pending' | 'Printing' | 'Dispatched' | 'Delivered';
 
 export interface StoredOrderItem {
@@ -383,6 +497,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [newOutOfStock, setNewOutOfStock] = useState(false);
   const [newImageUrl, setNewImageUrl] = useState('');
   const [newImages, setNewImages] = useState<string[]>([]);
+  const [newColorImages, setNewColorImages] = useState<Record<string, string>>({});
   const [newDesc, setNewDesc] = useState('');
   const [newPhotoFiles, setNewPhotoFiles] = useState<FileItem[]>([]);
 
@@ -397,6 +512,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [editBadge, setEditBadge] = useState('');
   const [editImage, setEditImage] = useState('');
   const [editImages, setEditImages] = useState<string[]>([]);
+  const [editColorImages, setEditColorImages] = useState<Record<string, string>>({});
   const [editDesc, setEditDesc] = useState('');
   const [editSizes, setEditSizes] = useState<string[]>([]);
   const [editColors, setEditColors] = useState<string[]>([]);
@@ -888,6 +1004,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       // fallback to local store if API offline
     });
 
+    const finalColors = newColors.length ? newColors : ['obsidian'];
+    const cleanedColorImages = sanitizeColorImages(newColorImages, finalColors, gallery);
     const created: Product = {
       id: `prod-${crypto.randomUUID().slice(0, 8)}`,
       name: cleanName,
@@ -898,11 +1016,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       gsm: sanitizeText(newGsm, 24) || '450 GSM',
       fabric: '100% German Cotton',
       sizes: newSizes.length ? newSizes : ['M', 'L'],
-      colors: newColors.length ? newColors : ['obsidian'],
+      colors: finalColors,
       defaultTheme: 'crest',
       badge: sanitizeText(newBadge, 30) || undefined,
       image: safeImg,
       images: gallery.length ? gallery : undefined,
+      colorImages: cleanedColorImages,
       description:
         sanitizeText(newDesc, 300) ||
         'Heavyweight CLOTHICO drop crafted for everyday street wear and custom printing.',
@@ -915,6 +1034,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setNewBadge('');
     setNewImageUrl('');
     setNewImages([]);
+    setNewColorImages({});
     setNewDesc('');
     setNewPhotoFiles([]);
     setNewColors(['obsidian', 'cream']);
@@ -1016,6 +1136,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setEditBadge(p.badge ?? '');
     setEditImage(p.image ?? '');
     setEditImages(getProductImages(p));
+    setEditColorImages(p.colorImages ? { ...p.colorImages } : {});
     setEditDesc(p.description);
     setEditSizes(p.sizes);
     setEditColors(p.colors);
@@ -1051,6 +1172,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               badge: sanitizeText(editBadge, 30) || undefined,
               image: safeImg,
               images: gallery.length ? gallery : undefined,
+              colorImages: sanitizeColorImages(
+                editColorImages,
+                editColors.length ? editColors : p.colors,
+                gallery
+              ),
               description: sanitizeText(editDesc, 300) || p.description,
               sizes: editSizes.length ? editSizes : p.sizes,
               colors: editColors.length ? editColors : p.colors,
@@ -2460,6 +2586,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
                   </div>
                 )}
+
+                <ColorImageMapper
+                  colors={newColors}
+                  gallery={newImages}
+                  colorImages={newColorImages}
+                  onChange={setNewColorImages}
+                />
 
                 <div>
                   <label className="block text-xs font-medium text-[#AAA398] mb-1.5">
@@ -3995,6 +4128,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     );
                   })}
                 </div>
+                <ColorImageMapper
+                  colors={editColors}
+                  gallery={editImages}
+                  colorImages={editColorImages}
+                  onChange={setEditColorImages}
+                />
               </div>
 
               <div>
