@@ -312,15 +312,17 @@ export const CustomStudioSteps: React.FC<{ onNavigate: (to: AppRoute) => void }>
                 <img
                   src={s.image}
                   alt={s.title}
-                  className="absolute inset-0 h-full w-full object-cover object-center opacity-45 group-hover:opacity-55 group-hover:scale-105 transition-all duration-500"
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover object-center opacity-45 group-hover:opacity-55 group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#12110F] via-[#12110F]/75 to-[#12110F]/35 pointer-events-none" />
 
                 <div className="relative z-10 flex items-center justify-between">
-                  <span className="font-[family-name:var(--font-mono)] text-xs font-medium text-[#FF4D1C] bg-[#12110F]/80 border border-[#EFE9DE]/10 px-2.5 py-1 rounded-md backdrop-blur-xs">
+                  <span className="font-[family-name:var(--font-mono)] text-xs font-medium text-[#FF4D1C] bg-[#12110F]/85 border border-[#EFE9DE]/10 px-2.5 py-1 rounded-md sm:backdrop-blur-xs">
                     STEP {s.num}
                   </span>
-                  <div className="w-9 h-9 rounded-lg bg-[#12110F]/80 border border-[#EFE9DE]/12 flex items-center justify-center text-[#EFE9DE] backdrop-blur-xs">
+                  <div className="w-9 h-9 rounded-lg bg-[#12110F]/85 border border-[#EFE9DE]/12 flex items-center justify-center text-[#EFE9DE] sm:backdrop-blur-xs">
                     <Icon className="w-4 h-4" strokeWidth={1.5} />
                   </div>
                 </div>
@@ -529,6 +531,8 @@ export const InstagramLookbookStrip: React.FC = () => {
               <img
                 src={tile.img}
                 alt={tile.caption}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
               <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-[#12110F] via-[#12110F]/65 to-transparent">

@@ -113,6 +113,8 @@ export const RadialCarousel: React.FC<RadialCarouselProps> = ({
                 <img
                   src={item.url}
                   alt={item.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </motion.button>
@@ -143,6 +145,7 @@ export const RadialCarousel: React.FC<RadialCarouselProps> = ({
               <img
                 src={activeItem.url}
                 alt={activeItem.title}
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#12110F] via-[#12110F]/85 to-transparent flex items-end justify-between gap-3">

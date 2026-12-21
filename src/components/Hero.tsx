@@ -56,12 +56,11 @@ const contentContainer: Variants = {
 };
 
 const contentItem: Variants = {
-  hidden: { opacity: 0, y: 14, filter: 'blur(6px)' },
+  hidden: { opacity: 0, y: 14 },
   visible: {
     opacity: 1,
     y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: 0.55, ease: EASE },
+    transition: { duration: 0.5, ease: EASE },
   },
 };
 
@@ -142,6 +141,9 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
         <motion.img
           src="/images/hero-streetwear.jpg"
           alt=""
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
           className="h-full w-full object-cover object-center opacity-[0.28]"
           style={{ scale: backdropScale }}
         />
@@ -199,7 +201,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             {/* Hoodie Feature Card */}
             <motion.div
               variants={contentItem}
-              className="mt-8 max-w-[600px] rounded-2xl border border-[rgba(196,110,74,0.35)] bg-[rgba(28,21,18,0.72)] backdrop-blur-md p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5"
+              className="mt-8 max-w-[600px] rounded-2xl border border-[rgba(196,110,74,0.35)] bg-[rgba(28,21,18,0.88)] sm:bg-[rgba(28,21,18,0.72)] sm:backdrop-blur-md p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5"
             >
               <a
                 href="/drops"
@@ -212,6 +214,8 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
                 <img
                   src="/images/hoodie-dogra.jpg"
                   alt="450 GSM Dogra hoodie"
+                  loading="eager"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </a>
@@ -278,7 +282,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => setShowFeatureProcess(true)}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1C1A18]/85 hover:bg-[#262421] border border-[#EFE9DE]/12 hover:border-[#FF4D1C]/50 backdrop-blur-sm transition-all cursor-pointer group shadow-sm"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1C1A18]/92 hover:bg-[#262421] border border-[#EFE9DE]/12 hover:border-[#FF4D1C]/50 sm:backdrop-blur-sm transition-all cursor-pointer group shadow-sm"
               >
                 <span className="w-5 h-5 rounded-full bg-[#FF4D1C]/15 flex items-center justify-center shrink-0">
                   <Sparkles className="w-3 h-3 text-[#FF4D1C]" strokeWidth={1.9} />
@@ -294,20 +298,22 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             </div>
             <div className="relative rounded-[20px] bg-[#12110F] border border-[#EFE9DE]/10 overflow-hidden">
               <div className="relative aspect-[4/4.3] sm:aspect-[4/4] w-full overflow-hidden">
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={current.id}
-                    src={current.image}
-                    alt={current.title}
-                    initial={{ opacity: 0, scale: 1.03 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.45, ease: EASE }}
-                    className={`h-full w-full object-cover ${
-                      current.isFeatured ? 'object-top' : 'object-center'
-                    }`}
-                  />
-                </AnimatePresence>
+                {slides.map((slide, idx) => {
+                  const isActive = idx === safeIndex;
+                  return (
+                    <img
+                      key={slide.id}
+                      src={slide.image}
+                      alt={slide.title}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      aria-hidden={!isActive}
+                      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-out ${
+                        slide.isFeatured ? 'object-top' : 'object-center'
+                      } ${isActive ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                    />
+                  );
+                })}
 
                 {/* Top-left Featured badge ONLY on approved customer featured slides */}
                 {current.isFeatured && (

@@ -73,7 +73,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     >
       <div ref={navRef} className="mx-auto max-w-6xl relative pointer-events-auto">
         {/* Floating Navbar Pill (Navigation5 proportions) */}
-        <div className="flex h-16 items-center justify-between gap-2 rounded-full border border-[#EFE9DE]/12 bg-[#12110F]/92 backdrop-blur-md pl-4 pr-3 shadow-sm">
+        <div className="flex h-16 items-center justify-between gap-2 rounded-full border border-[#EFE9DE]/12 bg-[#12110F]/96 sm:bg-[#12110F]/92 sm:backdrop-blur-md pl-4 pr-3 shadow-sm">
           {/* Logo Section */}
           <a
             href="/"

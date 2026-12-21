@@ -15,6 +15,7 @@ export const ClothicoLogo: React.FC<ClothicoLogoProps> = ({
       alt="CLOTHICO — Wear The Change"
       width={size}
       height={size}
+      decoding="async"
       style={{ width: size, height: size }}
       className={`rounded-full object-cover border border-[#EFE9DE]/20 shrink-0 ${className}`}
     />

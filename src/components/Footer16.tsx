@@ -45,22 +45,20 @@ const sectionVariants: Variants = {
 };
 
 const wordmarkVariants: Variants = {
-  hidden: { opacity: 0, y: 24, filter: 'blur(10px)' },
+  hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
     y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: 0.9, ease: EASE },
+    transition: { duration: 0.65, ease: EASE },
   },
 };
 
 const riseVariants: Variants = {
-  hidden: { opacity: 0, y: 14, filter: 'blur(6px)' },
+  hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
     y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: 0.55, ease: EASE },
+    transition: { duration: 0.45, ease: EASE },
   },
 };
 
@@ -170,7 +168,7 @@ export const Footer16: React.FC<Footer16Props> = ({
         </motion.div>
 
         {/* Bottom Glass Panel */}
-        <div className="relative z-10 border-t border-[#EFE9DE]/10 bg-[#12110F]/85 backdrop-blur-md px-6 pt-10 pb-8 lg:px-8">
+        <div className="relative z-10 border-t border-[#EFE9DE]/10 bg-[#12110F]/94 sm:bg-[#12110F]/85 sm:backdrop-blur-md px-6 pt-10 pb-8 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <div className="grid gap-10 lg:grid-cols-[minmax(240px,1fr)_minmax(480px,1fr)] lg:gap-x-16">
               {/* Brand & Tagline */}

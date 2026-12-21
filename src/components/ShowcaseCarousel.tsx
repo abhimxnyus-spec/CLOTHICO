@@ -86,6 +86,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
   const haloRef = useRef<HTMLDivElement | null>(null);
   const addedTimerRef = useRef<number | null>(null);
   const wheelCooldownRef = useRef(false);
+  const startLoopRef = useRef<() => void>(() => {});
 
   const physicsRef = useRef({
     currentPos: 0,
@@ -175,6 +176,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
       const diff = getCircularDiff(targetIdx, currentWrapped, len);
       physicsRef.current.targetPos = Math.round(physicsRef.current.targetPos) + diff;
       syncActiveIndex(len);
+      startLoopRef.current();
     },
     [items.length, syncActiveIndex]
   );
@@ -184,33 +186,25 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
       if (items.length <= 0) return;
       physicsRef.current.targetPos = Math.round(physicsRef.current.targetPos) + delta;
       syncActiveIndex(items.length);
+      startLoopRef.current();
     },
     [items.length, syncActiveIndex]
   );
 
-  // 60 FPS spring physics & 3D parallax loop
+  // On-demand spring physics & 3D parallax loop (sleeps when settled to save mobile CPU/battery)
   useEffect(() => {
     const len = items.length;
     if (len === 0) return;
 
     let rafId = 0;
+    let running = false;
 
-    const tick = () => {
+    const renderFrame = () => {
       const p = physicsRef.current;
 
-      if (!p.isDragging) {
-        const force = (p.targetPos - p.currentPos) * SPRING_STIFFNESS;
-        p.velocity = (p.velocity + force) * SPRING_DAMPING;
-        p.currentPos += p.velocity;
-
-        if (Math.abs(p.targetPos - p.currentPos) < 0.0005 && Math.abs(p.velocity) < 0.0005) {
-          p.currentPos = p.targetPos;
-          p.velocity = 0;
-        }
-      }
-
-      p.smoothPointerX += (p.pointerX - p.smoothPointerX) * 0.07;
-      p.smoothPointerY += (p.pointerY - p.smoothPointerY) * 0.07;
+      const vw = window.innerWidth;
+      const isMobile = vw < 640;
+      const spreadX = isMobile ? vw * 0.68 : vw < 1024 ? 300 : 370;
 
       if (wordmarkRef.current) {
         wordmarkRef.current.style.transform = `translate3d(${(p.smoothPointerX * -26).toFixed(2)}px, ${(p.smoothPointerY * -14).toFixed(2)}px, 0)`;
@@ -218,9 +212,6 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
       if (haloRef.current) {
         haloRef.current.style.transform = `translate3d(${(p.smoothPointerX * 22).toFixed(2)}px, ${(p.smoothPointerY * 18).toFixed(2)}px, 0)`;
       }
-
-      const vw = window.innerWidth;
-      const spreadX = vw < 640 ? vw * 0.68 : vw < 1024 ? 300 : 370;
 
       for (let idx = 0; idx < len; idx++) {
         const card = cardRefs.current[idx];
@@ -236,30 +227,79 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
         }
 
         const x = diff * spreadX;
-        const z = -Math.pow(absDiff, 1.32) * 225;
-        const rotateY = diff * -24;
+        const z = -Math.pow(absDiff, 1.32) * (isMobile ? 160 : 225);
+        const rotateY = diff * (isMobile ? -18 : -24);
         const scale = Math.max(0.62, 1 - absDiff * 0.22);
-        const opacity = Math.max(0, 1 - absDiff * 0.54);
-        const blur = absDiff < 0.16 ? 0 : Math.min(4, (absDiff - 0.16) * 2.9);
+        const opacity = Math.max(0, 1 - absDiff * 0.52);
 
         const centerWeight = Math.max(0, 1 - absDiff);
-        const pX = p.smoothPointerX * 12 * centerWeight;
-        const pY = p.smoothPointerY * 8 * centerWeight;
-        const pRotY = p.smoothPointerX * 4.5 * centerWeight;
-        const pRotX = p.smoothPointerY * -3.5 * centerWeight;
+        const pX = isMobile ? 0 : p.smoothPointerX * 12 * centerWeight;
+        const pY = isMobile ? 0 : p.smoothPointerY * 8 * centerWeight;
+        const pRotY = isMobile ? 0 : p.smoothPointerX * 4.5 * centerWeight;
+        const pRotX = isMobile ? 0 : p.smoothPointerY * -3.5 * centerWeight;
 
         card.style.transform = `translate(-50%, -50%) translate3d(${(x + pX).toFixed(2)}px, ${pY.toFixed(2)}px, ${z.toFixed(2)}px) rotateY(${(rotateY + pRotY).toFixed(2)}deg) rotateX(${pRotX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
         card.style.opacity = opacity.toFixed(3);
-        card.style.filter = blur > 0.1 ? `blur(${blur.toFixed(1)}px)` : 'none';
         card.style.zIndex = String(Math.round(100 - absDiff * 20));
         card.style.pointerEvents = absDiff < 1.35 ? 'auto' : 'none';
+      }
+    };
+
+    const tick = () => {
+      const p = physicsRef.current;
+
+      if (!p.isDragging) {
+        const force = (p.targetPos - p.currentPos) * SPRING_STIFFNESS;
+        p.velocity = (p.velocity + force) * SPRING_DAMPING;
+        p.currentPos += p.velocity;
+
+        if (Math.abs(p.targetPos - p.currentPos) < 0.0008 && Math.abs(p.velocity) < 0.0008) {
+          p.currentPos = p.targetPos;
+          p.velocity = 0;
+        }
+      }
+
+      p.smoothPointerX += (p.pointerX - p.smoothPointerX) * 0.07;
+      p.smoothPointerY += (p.pointerY - p.smoothPointerY) * 0.07;
+      if (Math.abs(p.pointerX - p.smoothPointerX) < 0.001) p.smoothPointerX = p.pointerX;
+      if (Math.abs(p.pointerY - p.smoothPointerY) < 0.001) p.smoothPointerY = p.pointerY;
+
+      renderFrame();
+
+      const settled =
+        !p.isDragging &&
+        p.currentPos === p.targetPos &&
+        p.velocity === 0 &&
+        p.smoothPointerX === p.pointerX &&
+        p.smoothPointerY === p.pointerY;
+
+      if (settled) {
+        running = false;
+        rafId = 0;
+        return;
       }
 
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    const startLoop = () => {
+      if (running) return;
+      running = true;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    startLoopRef.current = startLoop;
+    renderFrame();
+
+    const onResize = () => renderFrame();
+    window.addEventListener('resize', onResize, { passive: true });
+
+    return () => {
+      running = false;
+      startLoopRef.current = () => {};
+      window.removeEventListener('resize', onResize);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [items.length]);
 
   // Global drag release / pointer parallax listeners
@@ -267,10 +307,17 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
     const len = items.length;
     if (len === 0) return;
 
+    const isFinePointer =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: fine)').matches;
+
     const onMouseMove = (e: MouseEvent) => {
       const p = physicsRef.current;
-      p.pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
-      p.pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+      if (isFinePointer) {
+        p.pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
+        p.pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+        startLoopRef.current();
+      }
       if (!p.isDragging) return;
 
       const dx = e.clientX - p.dragStartX;
@@ -290,6 +337,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
         p.activeIndex = liveIdx;
         setActiveIndex(liveIdx);
       }
+      startLoopRef.current();
     };
 
     const onDragEnd = () => {
@@ -300,9 +348,10 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
       const momentum = Math.max(-1.2, Math.min(1.2, p.dragVelocity * 0.45));
       p.targetPos = Math.round(p.currentPos + momentum);
       syncActiveIndex(len);
+      startLoopRef.current();
     };
 
-    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('mouseup', onDragEnd);
     return () => {
       window.removeEventListener('mousemove', onMouseMove);
@@ -321,6 +370,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
     p.dragVelocity = 0;
     p.velocity = 0;
     viewportRef.current?.classList.add('cursor-grabbing');
+    startLoopRef.current();
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
@@ -345,6 +395,7 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
       p.activeIndex = liveIdx;
       setActiveIndex(liveIdx);
     }
+    startLoopRef.current();
   };
 
   const handleTouchEnd = () => {
@@ -354,18 +405,26 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
     const momentum = Math.max(-1.2, Math.min(1.2, p.dragVelocity * 0.45));
     p.targetPos = Math.round(p.currentPos + momentum);
     syncActiveIndex(items.length);
+    startLoopRef.current();
   };
 
-  const handleWheel = (e: React.WheelEvent) => {
-    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    if (Math.abs(delta) < 18 || wheelCooldownRef.current) return;
-    e.preventDefault();
-    wheelCooldownRef.current = true;
-    stepSlide(delta > 0 ? 1 : -1);
-    window.setTimeout(() => {
-      wheelCooldownRef.current = false;
-    }, 340);
-  };
+  // Native horizontal wheel handler with passive: false so vertical page scroll is never blocked
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      if (Math.abs(e.deltaX) < 18 || wheelCooldownRef.current) return;
+      e.preventDefault();
+      wheelCooldownRef.current = true;
+      stepSlide(e.deltaX > 0 ? 1 : -1);
+      window.setTimeout(() => {
+        wheelCooldownRef.current = false;
+      }, 340);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [stepSlide]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowRight') {
@@ -432,12 +491,12 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
         <div
           ref={haloRef}
-          className="h-[52vw] w-[52vw] max-h-[680px] max-w-[680px] rounded-full blur-[110px] opacity-80 transition-colors duration-700"
+          className="h-[52vw] w-[52vw] max-h-[680px] max-w-[680px] rounded-full opacity-90 transition-colors duration-700"
           style={{
             background: `radial-gradient(circle, ${hexToRgba(
               haloHex,
-              0.24
-            )} 0%, transparent 70%)`,
+              0.22
+            )} 0%, ${hexToRgba(haloHex, 0.08)} 38%, transparent 70%)`,
           }}
         />
       </div>
@@ -499,7 +558,6 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
             }}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            onWheel={handleWheel}
             className="relative z-10 w-full h-[330px] sm:h-[410px] lg:h-[470px] cursor-grab outline-none focus-visible:ring-1 focus-visible:ring-[#FF4D1C]/50 rounded-2xl"
             style={{
               perspective: '1400px',
@@ -554,8 +612,9 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                     src={imgUrl}
                     alt={product.name}
                     draggable={false}
-                    loading={idx < 4 ? 'eager' : 'lazy'}
-                    className="w-full h-full object-contain p-2 pointer-events-none select-none transition-all duration-300"
+                    loading={idx <= 1 || idx === items.length - 1 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className="w-full h-full object-contain p-2 pointer-events-none select-none transition-opacity duration-300"
                   />
                   {tintOverlay && (
                     <div
@@ -568,11 +627,11 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#12110F]/70 via-[#12110F]/20 to-transparent" />
                   {/* Minimal GSM / stock badge */}
                   <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5">
-                    <span className="rounded-full bg-[#12110F]/75 backdrop-blur-md border border-[#EFE9DE]/15 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-[#EFE9DE]">
+                    <span className="rounded-full bg-[#12110F]/88 sm:backdrop-blur-md border border-[#EFE9DE]/15 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-[#EFE9DE]">
                       {product.gsm}
                     </span>
                     {product.outOfStock && (
-                      <span className="rounded-full bg-[#991B1B]/90 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#F5F2ED]">
+                      <span className="rounded-full bg-[#991B1B]/95 sm:backdrop-blur-md px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#F5F2ED]">
                         Out of Stock
                       </span>
                     )}
