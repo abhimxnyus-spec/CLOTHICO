@@ -72,6 +72,7 @@ const SIZE_CHART_ROWS = [
 interface ProductDetailPageProps {
   productId: string;
   onBack: () => void;
+  onGoDrops?: () => void;
   onAddToCart: (product: Product, size: string, color: ColorOption) => void;
   onCustomizeProduct: (product: Product, color: ColorOption) => void;
   onOpenProduct?: (productId: string) => void;
@@ -80,6 +81,7 @@ interface ProductDetailPageProps {
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   productId,
   onBack,
+  onGoDrops,
   onAddToCart,
   onCustomizeProduct,
   onOpenProduct,
@@ -325,10 +327,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   return (
     <motion.section
       key={product.id}
-      initial={{ opacity: 0, scale: 0.84, borderRadius: 28 }}
-      animate={{ opacity: 1, scale: 1, borderRadius: 0 }}
-      transition={{ duration: 0.48, ease: [0.34, 1.26, 0.64, 1] }}
-      className="py-12 sm:py-16 bg-[#161513] text-[#EFE9DE] origin-center will-change-transform"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      className="py-12 sm:py-16 bg-[#161513] text-[#EFE9DE]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Back button + Breadcrumb bar */}
@@ -339,10 +341,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             className="inline-flex items-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#1C1A18] hover:bg-[#262421] border border-[#2A2522] text-xs font-medium text-[#EFE9DE] transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#FF4D1A]" />
-            <span>Back to all drops</span>
+            <span>Back</span>
           </button>
           <nav aria-label="Breadcrumb" className="text-[11px] sm:text-xs font-medium text-[#9A948E] flex items-center flex-wrap gap-2">
-            <button type="button" onClick={onBack} className="hover:text-[#F5F2ED] transition cursor-pointer">
+            <button type="button" onClick={onGoDrops ?? onBack} className="hover:text-[#F5F2ED] transition cursor-pointer">
               Drops
             </button>
             <span>/</span>
@@ -1152,8 +1154,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       if (onOpenProduct) {
                         onOpenProduct(rp.id);
                       } else {
-                        window.history.pushState({}, '', `/product/${rp.id}`);
-                        window.dispatchEvent(new PopStateEvent('popstate'));
+                        onGoDrops?.();
                       }
                     }}
                     className="group text-left rounded-2xl bg-[#1C1A18] border border-[#EFE9DE]/8 hover:border-[#FF4D1C]/40 overflow-hidden transition-colors cursor-pointer"

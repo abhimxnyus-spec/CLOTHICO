@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Navbar } from './components/Navbar';
 import { AnnouncementBar } from './components/AnnouncementBar';
@@ -176,20 +176,86 @@ export function App() {
     }
   });
 
+  const currentDepthRef = useRef<number>(
+    typeof window !== 'undefined' &&
+      typeof window.history.state?.clothicoDepth === 'number'
+      ? (window.history.state.clothicoDepth as number)
+      : 0
+  );
+
   useEffect(() => {
-    const onPopState = () => {
-      setRoute(normalizeRoute(window.location.pathname));
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    const existing =
+      window.history.state && typeof window.history.state === 'object'
+        ? (window.history.state as Record<string, unknown>)
+        : {};
+    if (typeof existing.clothicoDepth !== 'number') {
+      window.history.replaceState(
+        { ...existing, clothicoDepth: 0 },
+        '',
+        window.location.pathname + window.location.search + window.location.hash
+      );
+      currentDepthRef.current = 0;
+    }
+
+    const onPopState = (e: PopStateEvent) => {
+      const st =
+        e.state && typeof e.state === 'object'
+          ? (e.state as Record<string, unknown>)
+          : {};
+      if (typeof st.clothicoDepth === 'number') {
+        currentDepthRef.current = st.clothicoDepth;
+      }
+      const nextRoute = normalizeRoute(window.location.pathname);
+      setRoute((prev) => {
+        if (prev !== nextRoute) {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
+        return nextRoute;
+      });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const navigate = useCallback((to: AppRoute) => {
+    const existing =
+      window.history.state && typeof window.history.state === 'object'
+        ? (window.history.state as Record<string, unknown>)
+        : {};
+    const hasModal = Boolean(existing.clothicoModal);
+
     if (window.location.pathname !== to) {
-      window.history.pushState({}, '', to);
+      if (hasModal) {
+        // Replace transient modal entry so Back returns cleanly to the origin page
+        window.history.replaceState(
+          { clothicoDepth: currentDepthRef.current },
+          '',
+          to
+        );
+      } else {
+        const nextDepth = currentDepthRef.current + 1;
+        window.history.pushState({ clothicoDepth: nextDepth }, '', to);
+        currentDepthRef.current = nextDepth;
+      }
+    } else if (hasModal) {
+      window.history.replaceState(
+        { clothicoDepth: currentDepthRef.current },
+        '',
+        to
+      );
     }
     setRoute(to);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  const goBack = useCallback((fallback: AppRoute = '/') => {
+    if (currentDepthRef.current > 0) {
+      window.history.back();
+      return;
+    }
+    window.history.replaceState({ clothicoDepth: 0 }, '', fallback);
+    currentDepthRef.current = 0;
+    setRoute(fallback);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
@@ -440,7 +506,7 @@ export function App() {
           <CustomerDashboard
             user={currentUser}
             onOpenAuth={() => setIsAuthOpen(true)}
-            onBackToStore={() => navigate('/')}
+            onBackToStore={() => goBack('/')}
             onLogout={handleLogout}
             onAddToCart={handleAddToCart}
           />
@@ -470,7 +536,7 @@ export function App() {
           <AdminDashboard
             user={currentUser}
             onOpenAuth={() => setIsAuthOpen(true)}
-            onBackToStore={() => navigate('/')}
+            onBackToStore={() => goBack('/')}
             onLogout={handleLogout}
           />
           <AuthModal
@@ -556,7 +622,7 @@ export function App() {
 
           {route === '/drops' && (
             <div>
-              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <PageBackBar onBack={() => goBack('/')} />
               <ProductCatalog
                 onAddToCart={handleAddToCart}
                 onCustomizeProduct={handleCustomizeProduct}
@@ -569,7 +635,7 @@ export function App() {
 
           {route === '/rack' && (
             <div>
-              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <PageBackBar onBack={() => goBack('/')} />
               <Suspense
                 fallback={
                   <div className="py-24 text-center text-xs text-[#AAA398]">
@@ -588,7 +654,7 @@ export function App() {
 
           {route === '/studio' && (
             <div>
-              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <PageBackBar onBack={() => goBack('/')} />
               <Suspense
                 fallback={
                   <div className="py-24 text-center text-xs text-[#AAA398]">
@@ -607,28 +673,28 @@ export function App() {
 
           {route === '/craft' && (
             <div>
-              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <PageBackBar onBack={() => goBack('/')} />
               <CraftAndStore showStore={false} />
             </div>
           )}
 
           {route === '/store' && (
             <div>
-              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <PageBackBar onBack={() => goBack('/')} />
               <CraftAndStore showCraft={false} />
             </div>
           )}
 
           {route === '/founder' && (
             <div>
-              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <PageBackBar onBack={() => goBack('/')} />
               <FounderSection />
             </div>
           )}
 
           {route === '/feature' && (
             <div>
-              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <PageBackBar onBack={() => goBack('/')} />
               <FeatureYourselfSection
                 onBuyProduct={(productId) => {
                   navigate(`/product/${productId}`);
@@ -639,7 +705,7 @@ export function App() {
 
           {route === '/faq' && (
             <div>
-              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <PageBackBar onBack={() => goBack('/')} />
               <OrderFaqSection />
             </div>
           )}
@@ -650,7 +716,7 @@ export function App() {
                 <OrderTrackingPage
                   user={currentUser}
                   initialOrderId={trackedOrderId}
-                  onBack={() => navigate('/')}
+                  onBack={() => goBack('/')}
                 />
               </Suspense>
             </div>
@@ -659,7 +725,7 @@ export function App() {
           {route === '/bulk' && (
             <div className="pt-16">
               <Suspense fallback={<div className="py-24 text-center text-xs text-[#AAA398]">Loading...</div>}>
-                <BulkOrderPage onBack={() => navigate('/')} />
+                <BulkOrderPage onBack={() => goBack('/')} />
               </Suspense>
             </div>
           )}
@@ -669,7 +735,7 @@ export function App() {
               <Suspense fallback={<div className="py-24 text-center text-xs text-[#AAA398]">Loading...</div>}>
                 <LegalPage
                   type={route.slice(1) as 'privacy' | 'terms' | 'returns'}
-                  onBack={() => navigate('/')}
+                  onBack={() => goBack('/')}
                 />
               </Suspense>
             </div>
@@ -680,7 +746,8 @@ export function App() {
               <Suspense fallback={<div className="py-24 text-center text-xs text-[#AAA398]">Loading...</div>}>
                 <ProductDetailPage
                   productId={route.replace('/product/', '')}
-                  onBack={() => navigate('/drops')}
+                  onBack={() => goBack('/drops')}
+                  onGoDrops={() => navigate('/drops')}
                   onAddToCart={handleAddToCart}
                   onCustomizeProduct={handleCustomizeProduct}
                   onOpenProduct={(id) => navigate(`/product/${id}`)}
@@ -691,7 +758,7 @@ export function App() {
 
           {route === '/fonts' && (
             <div>
-              <PageBackBar onFallbackHome={() => navigate('/')} />
+              <PageBackBar onBack={() => goBack('/')} />
               <Suspense fallback={<div className="py-24 text-center text-xs text-[#AAA398]">Loading...</div>}>
                 <FontPreviewPage
                   activeFontId={activeFontId}

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ZoomIn, ZoomOut, X } from 'lucide-react';
+import { useModalHistory } from '../utils/useModalHistory';
 
 interface ImageMagnifierProps {
   src: string;
@@ -22,6 +23,8 @@ export const ImageMagnifier: React.FC<ImageMagnifierProps> = ({
   const [lensPos, setLensPos] = useState({ x: 0, y: 0, w: 0, h: 0 });
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxZoom, setLightboxZoom] = useState(1.6);
+
+  useModalHistory(lightboxOpen, () => setLightboxOpen(false), 'lightbox');
 
   useEffect(() => {
     if (!lightboxOpen) return;

@@ -20,6 +20,7 @@ import {
   type ColorOption,
 } from '../data/products';
 import { ImageMagnifier } from './ImageMagnifier';
+import { useModalHistory } from '../utils/useModalHistory';
 
 interface ShowcaseCarouselProps {
   products: Product[];
@@ -135,6 +136,8 @@ export const ShowcaseCarousel: React.FC<ShowcaseCarouselProps> = ({
     setInspectAdded(false);
     setInspectSide('front');
   }, [activeProduct, availableColors]);
+
+  useModalHistory(inspectOpen, () => setInspectOpen(false), 'inspect');
 
   useEffect(() => {
     if (!inspectOpen) return;
